@@ -3,7 +3,7 @@
 **Umbraco.Community.PageNotFoundTracker** records the requests on your Umbraco site that end in a 404, shows your own
 404 page for missing pages and files, and lets editors turn the tracked URLs into redirects or block them.
 
-It supports **Umbraco 17.x** on **.NET 10**, with SQLite or SQL Server as the Umbraco database.
+It supports **Umbraco 17.8** and later 17.x releases on **.NET 10**, with SQLite or SQL Server as the Umbraco database.
 
 ## Where to start
 
