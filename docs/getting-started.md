@@ -4,7 +4,7 @@ This guide takes an empty Umbraco 17 site to a working tracker.
 
 ## Requirements
 
-- Umbraco 17.x on .NET 10.
+- Umbraco 17.8 or a later 17.x release, on .NET 10. Umbraco 18 is not supported yet.
 - SQLite or SQL Server as the Umbraco database. Both work out of the box. With any other database the site keeps
   working but nothing is tracked (see [An unsupported database](#an-unsupported-database)).
 

@@ -3,7 +3,7 @@
 An Umbraco package that records the requests on your site that end in a 404, shows your own 404 page for
 missing pages and files, and lets editors turn the tracked URLs into redirects or block them.
 
-Supports **Umbraco 17 only** (.NET 10), with SQLite or SQL Server as the Umbraco database.
+Supports **Umbraco 17.8** and later 17.x releases (.NET 10), with SQLite or SQL Server as the Umbraco database.
 
 ## Features
 

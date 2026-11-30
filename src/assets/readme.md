@@ -9,7 +9,7 @@ and files, and lets editors turn the tracked URLs into redirects or block them.
 - **A backoffice dashboard** in the Content section to search, sort and filter the tracked URLs.
 - **Redirects** and **blocking** straight from the dashboard.
 
-Supports **Umbraco 17** and up.
+Supports **Umbraco 17.8** and later 17.x releases (.NET 10); Umbraco 18 is not supported yet.
 
 ## Installation
 
@@ -63,3 +63,6 @@ Optional, under `Umbraco:Community:PageNotFoundTracker` in `appsettings.json`, r
 
 All settings, with examples, are described in the
 [configuration reference](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/configuration.md).
+
+Full documentation (getting started, dashboards, redirects, blocking, extension points, troubleshooting):
+https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md
