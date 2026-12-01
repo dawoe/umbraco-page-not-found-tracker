@@ -62,7 +62,7 @@ Optional, under `Umbraco:Community:PageNotFoundTracker` in `appsettings.json`, r
 | `CleanupAfterDays` | `365` | Remove a tracked URL once its last hit is more than this many days ago. |
 
 All settings, with examples, are described in the
-[configuration reference](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/configuration.md).
+[configuration reference](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v17/main/docs/configuration.md).
 
 Full documentation (getting started, dashboards, redirects, blocking, extension points, troubleshooting):
-https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md
+https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v17/main/docs/README.md

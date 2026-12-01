@@ -17,7 +17,7 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/v17/main'
 
     # SQL Server for the tracking integration tests (PNFT_SQLSERVER_CONNECTION). Test-only values, never real.
     # Service env and options cannot read the workflow env context, so the password is a literal here.
@@ -98,7 +98,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: [ build ]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/v17/main'
     permissions:
       contents: read
       id-token: write  # enable GitHub OIDC token issuance for this job
