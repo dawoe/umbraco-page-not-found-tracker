@@ -1334,6 +1334,34 @@ tests and docs follow). What the port changed:
   (`error`, `headerControls`, `contentRows`/`articleList`) and an Error page under Home.
 - **Not changed:** routes, operation IDs, settings, extension points, database tables.
 
+**Verification (2026-12-01, package 18.0.0 on Umbraco 18.3).**
+
+- **Tests.** Build zero warnings. Unit 98 + 383, integration 302 with SQL Server (LocalDB `pnft-test`, nothing skipped), Vitest 162,
+  `check-samples`, the three doc checks, `check-pending-model-changes.ps1`. E2E 31/31 on V18 `single-site`.
+- **Pack** in a fresh clone: one `18.0.0` nupkg, `check-package.ps1` passed.
+- **Consumer site** (Umbraco 18.3.2 under `C:\forks\pnft18-consumer`, the nupkg from a local folder, SQLite, no content):
+  the API routes answered 401 anonymously, `/umbraco/openapi/page-not-found-tracker-management-api.json` 200 with the 13
+  operation IDs, `entry-point.js` 200, a file 404 was tracked and all three migrations applied. With
+  `ASPNETCORE_ENVIRONMENT=Production` neither this document nor Umbraco's own `management` document is served (404), so
+  the package follows Umbraco. (A missing page answered 200 there: an empty install shows Umbraco's "no content" page.)
+- **Upgrade from 17 with data.** V17 `single-site` (package 17, `v17/develop`) on a copy of its database: two tracked URLs
+  and a `/pnft-upgrade-block/*` 410 rule created through the API. V18 `single-site` on that copy: Umbraco upgraded
+  unattended, the package applied no migration, the API listed both rows and the rule, the blocked path answered 410 with
+  an empty body. Clean 7 content under Clean 8 views fails to render (`RichTextRow.RichContent`): a test-site mismatch,
+  the reason the V18 databases were built fresh.
+- **Scenarios** (`FlushInterval=00:00:01`, client-credentials token, a run-scoped prefix, rules and rows deleted
+  afterwards, databases restored): `multi-site-aliases` 16/16 and `multi-language` 27/27. Per site or culture: the
+  404 page and the file 404 with that site's or culture's Error page, both rows tracked with the domain and culture,
+  creating a redirect to About removed the row and the URL answered 301 to `/sitea/about/?q=1` (`/siteb/...`,
+  `/en/about/`, `/nl/over-ons/`, `/fr/a-propos/`), and a 403 rule scoped to that domain and culture blocked only that
+  site or culture with an empty body. `multi-site-hostnames` (with `curl -k --resolve`, no hosts file needed): each
+  hostname got its own Error page with 404, and rows were tracked per hostname domain. `sql-server` 7/7 the same checks
+  without domains, on a separate LocalDB database `PageNotFoundTracker18` (dropped afterwards; the existing
+  `PageNotFoundTracker` database was left alone). The API client id passed on the command line is stored with Umbraco's
+  `umbraco-back-office-` prefix: request the token with the prefixed id.
+- **Not checked:** the dashboards' visual layout under UUI 2 (E2E drives the DOM), Excel opening the export, a
+  load-balanced setup, and the session's own MCP servers on `@18` (the databases were built with the scripted client).
+
 ## Retention (spec 8)
 
 Spec: `docs/superpowers/specs/2026-11-09-retention-cleanup-design.md`; plan `docs/superpowers/plans/2026-11-09-retention-cleanup.md`.
