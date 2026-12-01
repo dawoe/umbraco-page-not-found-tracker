@@ -128,7 +128,7 @@ jobs:
           Umbraco__Community__PageNotFoundTracker__FlushInterval: '00:00:01'
         run: |
           nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile single-site > "$RUNNER_TEMP/site.log" 2>&1 &
-        working-directory: test-sites/Website-V17
+        working-directory: test-sites/Website-V18
 
       - name: Wait for test site
         run: |
