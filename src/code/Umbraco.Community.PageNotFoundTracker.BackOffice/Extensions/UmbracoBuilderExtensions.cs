@@ -45,6 +45,9 @@ internal static class UmbracoBuilderExtensions
 
                         // Runs after Umbraco's operation ID transformer, so the action names win.
                         options.AddOperationTransformer<TrackedUrlsOperationIdTransformer>();
+
+                        // The CSV export is a file, not the FileResult type's properties.
+                        options.AddSchemaTransformer<FileResultSchemaTransformer>();
                     }));
         }
 

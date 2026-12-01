@@ -487,6 +487,26 @@ internal sealed class TrackedUrlsApiTests : ManagementApiTest<GetTrackedUrlsCont
     }
 
     /// <summary>
+    /// The export's 200 response is described as a binary CSV file, not as the server's FileResult type, so the
+    /// generated client reads it as a blob.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task OpenApiDocument_describes_the_export_as_a_binary_file()
+    {
+        using HttpResponseMessage response = await this.Client.GetAsync(new Uri(OpenApiDocumentUrl, UriKind.Relative));
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), body);
+        JsonNode? schema = JsonNode.Parse(body)!["paths"]?[ExportUrl]?["get"]?["responses"]?["200"]?["content"]?["text/csv"]?["schema"];
+        Assert.Multiple(() =>
+        {
+            Assert.That(schema?["type"]?.GetValue<string>(), Is.EqualTo("string"), schema?.ToJsonString());
+            Assert.That(schema?["format"]?.GetValue<string>(), Is.EqualTo("binary"), schema?.ToJsonString());
+        });
+    }
+
+    /// <summary>
     /// The package's OpenAPI document holds the operations with stable IDs.
     /// </summary>
     /// <returns>A task.</returns>
