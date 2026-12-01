@@ -1,12 +1,15 @@
 // Copyright (c) Dave Woestenborghs and contributors. Licensed under the MIT License. See LICENSE in the project root for license information.
 
+using System.Data;
 using System.Text.Json;
 using Moq;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
@@ -26,6 +29,7 @@ internal sealed class UmbracoRedirectProviderTests
     private Mock<IRedirectUrlService> redirects = null!;
     private Mock<IDomainCache> domains = null!;
     private Mock<IPublishedContentCache> content = null!;
+    private Mock<ICoreScope> scope = null!;
     private UmbracoRedirectProvider provider = null!;
 
     /// <summary>
@@ -43,7 +47,51 @@ internal sealed class UmbracoRedirectProviderTests
         this.domains.Setup(d => d.GetAll(false)).Returns([]);
         this.content = new Mock<IPublishedContentCache>();
         this.content.Setup(c => c.GetByIdAsync(TargetKey, false)).ReturnsAsync(Target(variesByCulture: false));
-        this.provider = new UmbracoRedirectProvider(this.redirects.Object, this.domains.Object, this.content.Object);
+        this.scope = new Mock<ICoreScope>();
+        var scopes = new Mock<ICoreScopeProvider>();
+        scopes
+            .Setup(s => s.CreateCoreScope(
+                It.IsAny<IsolationLevel>(),
+                It.IsAny<RepositoryCacheMode>(),
+                It.IsAny<IEventDispatcher?>(),
+                It.IsAny<IScopedNotificationPublisher?>(),
+                It.IsAny<bool?>(),
+                It.IsAny<bool>(),
+                It.IsAny<bool>()))
+            .Returns(this.scope.Object);
+        this.provider = new UmbracoRedirectProvider(this.redirects.Object, this.domains.Object, this.content.Object, scopes.Object);
+    }
+
+    /// <summary>
+    /// A successful create completes the scope, so the replace is committed.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_completes_the_scope_on_success()
+    {
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(TargetKey), CancellationToken.None);
+
+        Assert.That(result.Succeeded, Is.True);
+        this.scope.Verify(s => s.Complete(), Times.Once);
+    }
+
+    /// <summary>
+    /// When the register fails after the existing redirect was deleted, the scope is not completed, so the delete is
+    /// rolled back and the old redirect stays.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_does_not_complete_the_scope_when_registration_fails_after_the_delete()
+    {
+        Guid existingKey = this.SetupExistingRedirect("/old", "en-us");
+        this.SetupRegisterStatus(RedirectUrlOperationStatus.CancelledByNotification);
+
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, "en-US"), Payload(TargetKey), CancellationToken.None);
+
+        Assert.That(result.Succeeded, Is.False);
+        this.redirects.Verify(r => r.DeleteWithStatus(existingKey), Times.Once);
+        this.scope.Verify(s => s.Complete(), Times.Never);
+        this.scope.Verify(s => s.Dispose(), Times.Once);
     }
 
     /// <summary>

@@ -857,7 +857,10 @@ verified against Umbraco 17.8 and re-verified on 18.3 by the same tests (`Redire
 `UmbracoRedirectProviderTests` in Integration.Tests). Since Umbraco 18.1 `Register`/`Delete(Guid)` are obsolete: the
 provider uses `RegisterWithStatus` and `DeleteWithStatus(Guid)`. A failed register gives "Creating the redirect was
 cancelled by the site." (`CancelledByNotification`) or "The redirect could not be created."; a replace whose delete fails
-(anything but `Success`/`NotFound`) gives "The existing redirect for this URL could not be replaced." and registers nothing:
+(anything but `Success`/`NotFound`) gives "The existing redirect for this URL could not be replaced." and registers nothing.
+The delete and the register run in one `ICoreScopeProvider` scope that completes only when the register succeeds, so a
+register cancelled after the delete rolls the delete back and the old redirect stays
+(`Cancelled_replace_keeps_the_existing_redirect`, integration, with a real cancelling `RedirectUrlSavingNotification` handler):
 
 - Payload `{ "targetKey": "<document key>" }`. A missing, garbage or empty-guid payload, or a target that is not published
   (`IPublishedContentCache.GetByIdAsync(key, false)` is null), gives a `Failure` with a readable message. For a record with

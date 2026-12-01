@@ -1,5 +1,5 @@
 /** The entity type of a block rule (the rows of the blocked URLs collection). */
-// Umbraco 17 has no entityType manifest: this constant is the registration; entity actions target it with forEntityTypes.
+// Umbraco 17 and 18 have no entityType manifest: this constant is the registration; entity actions target it with forEntityTypes.
 export const PNFT_BLOCK_RULE_ENTITY_TYPE = 'page-not-found-tracker-block-rule';
 
 export type PnftBlockRuleEntityType = typeof PNFT_BLOCK_RULE_ENTITY_TYPE;

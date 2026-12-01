@@ -9,7 +9,7 @@ internal static class Constants
 {
     /// <summary>
     /// The name of the Management API, also the name of its OpenAPI document
-    /// (<c>/umbraco/swagger/page-not-found-tracker-management-api/swagger.json</c>).
+    /// (<c>/umbraco/openapi/page-not-found-tracker-management-api.json</c>).
     /// </summary>
     public const string ApiName = "page-not-found-tracker-management-api";
 
