@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentEditing;
 using Umbraco.Cms.Core.Notifications;
@@ -29,6 +30,36 @@ internal sealed class UmbracoRedirectProviderTests : PageNotFoundTestBase
 
         // Domains must reach the caches that the provider and domain matching read.
         builder.AddNotificationHandler<DomainSavedNotification, DomainSavedDistributedCacheNotificationHandler>();
+
+        // A site handler that refuses one redirect (see Cancelled_replace_keeps_the_existing_redirect).
+        builder.AddNotificationHandler<RedirectUrlSavingNotification, CancelRedirectsToErrorPage>();
+    }
+
+    /// <summary>
+    /// Tests that when a notification handler cancels the new redirect, the redirect it was to replace is kept: the
+    /// replace is all or nothing, so the URL keeps answering with the old target.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Cancelled_replace_keeps_the_existing_redirect()
+    {
+        var provider = this.GetRequiredService<IRedirectProvider>();
+        var row = new TrackedUrl { Url = "/old-kept", RelativePath = "/old-kept", Domain = string.Empty, Culture = string.Empty };
+
+        RedirectResult first = await provider.CreateAsync(row, Payload(OtherPageKey), CancellationToken.None);
+        RedirectResult second = await provider.CreateAsync(row, Payload(ConfiguredErrorPageKey), CancellationToken.None);
+
+        var redirects = this.GetRequiredService<IRedirectUrlService>();
+        using var response = await this.GetAsync("/old-kept");
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Succeeded, Is.True, first.Message);
+            Assert.That(second.Succeeded, Is.False);
+            Assert.That(second.Message, Is.EqualTo("Creating the redirect was cancelled by the site."));
+            Assert.That(redirects.GetMostRecentRedirectUrl("/old-kept")?.ContentKey, Is.EqualTo(OtherPageKey));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.MovedPermanently));
+            Assert.That(response.Headers.Location?.ToString(), Does.Contain("other"));
+        });
     }
 
     /// <summary>
@@ -111,5 +142,20 @@ internal sealed class UmbracoRedirectProviderTests : PageNotFoundTestBase
         var model = new DomainsUpdateModel { Domains = [new DomainModel { DomainName = name, IsoCode = isoCode }] };
         var updated = this.GetRequiredService<IDomainService>().UpdateDomainsAsync(home.Key, model).GetAwaiter().GetResult();
         Assert.That(updated.Success, Is.True, $"Assigning the domain failed: {updated.Status}.");
+    }
+
+    /// <summary>
+    /// Cancels saving a redirect of /old-kept to the configured error page, as a site's own handler could.
+    /// </summary>
+    internal sealed class CancelRedirectsToErrorPage : INotificationHandler<RedirectUrlSavingNotification>
+    {
+        /// <inheritdoc />
+        public void Handle(RedirectUrlSavingNotification notification)
+        {
+            if (notification.SavedEntities.Any(r => r.Url == "/old-kept" && r.ContentKey == ConfiguredErrorPageKey))
+            {
+                notification.Cancel = true;
+            }
+        }
     }
 }

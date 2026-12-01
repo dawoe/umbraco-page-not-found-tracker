@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@umbraco-cms/mcp-dev@17"
+        "@umbraco-cms/mcp-dev@18"
       ],
       "env": {
         "UMBRACO_CLIENT_ID": "umbraco-back-office-mcp-single-site",
@@ -20,7 +20,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@umbraco-cms/mcp-dev@17"
+        "@umbraco-cms/mcp-dev@18"
       ],
       "env": {
         "UMBRACO_CLIENT_ID": "umbraco-back-office-mcp-multi-site-aliases",
@@ -35,7 +35,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@umbraco-cms/mcp-dev@17"
+        "@umbraco-cms/mcp-dev@18"
       ],
       "env": {
         "UMBRACO_CLIENT_ID": "umbraco-back-office-mcp-multi-language",
@@ -50,7 +50,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@umbraco-cms/mcp-dev@17"
+        "@umbraco-cms/mcp-dev@18"
       ],
       "env": {
         "UMBRACO_CLIENT_ID": "umbraco-back-office-mcp-multi-site-hostnames",

@@ -21,24 +21,24 @@ export type BlockScopeOptionsResponseModel = {
 };
 
 export type CreateBlockRuleRequestModel = {
-    pattern?: string | null;
+    pattern?: null | string;
     statusCode: number;
-    domain?: string | null;
-    culture?: string | null;
+    domain?: null | string;
+    culture?: null | string;
 };
 
 export type CreateBlockRuleResponseModel = {
     recordsRemoved: boolean;
-    message?: string | null;
+    message?: null | string;
 };
 
 export type CreateRedirectRequestModel = {
-    payload?: unknown;
+    payload?: null | JsonElement;
 };
 
 export type CreateRedirectResponseModel = {
     recordRemoved: boolean;
-    message?: string | null;
+    message?: null | string;
 };
 
 export type DashboardAccessResponseModel = {
@@ -46,16 +46,16 @@ export type DashboardAccessResponseModel = {
 };
 
 export type DeleteMatchingTrackedUrlsRequestModel = {
-    search?: string | null;
-    domain?: string | null;
+    search?: null | string;
+    domain?: null | string;
     noDomain: boolean;
-    culture?: string | null;
+    culture?: null | string;
     noCulture: boolean;
     all: boolean;
 };
 
 export type DeleteTrackedUrlsRequestModel = {
-    ids?: Array<number> | null;
+    ids?: null | Array<number>;
 };
 
 export type DeleteTrackedUrlsResponseModel = {
@@ -63,6 +63,8 @@ export type DeleteTrackedUrlsResponseModel = {
 };
 
 export type DirectionModel = 'Ascending' | 'Descending';
+
+export type JsonElement = unknown;
 
 export type PagedBlockRuleResponseModel = {
     total: number;
@@ -75,12 +77,11 @@ export type PagedTrackedUrlResponseModel = {
 };
 
 export type ProblemDetails = {
-    type?: string | null;
-    title?: string | null;
-    status?: number | null;
-    detail?: string | null;
-    instance?: string | null;
-    [key: string]: unknown;
+    type?: null | string;
+    title?: null | string;
+    status?: null | number;
+    detail?: null | string;
+    instance?: null | string;
 };
 
 export type TrackedUrlFilterOptionsResponseModel = {
@@ -176,7 +177,7 @@ export type GetBlockRulesResponses = {
 export type GetBlockRulesResponse = GetBlockRulesResponses[keyof GetBlockRulesResponses];
 
 export type CreateBlockRuleData = {
-    body?: CreateBlockRuleRequestModel;
+    body?: null | CreateBlockRuleRequestModel;
     path?: never;
     query?: never;
     url: '/umbraco/pagenotfoundtracker/api/v1/block-rules';
@@ -250,7 +251,7 @@ export type DeleteBlockRuleResponses = {
 };
 
 export type UpdateBlockRuleData = {
-    body?: CreateBlockRuleRequestModel;
+    body?: null | CreateBlockRuleRequestModel;
     path: {
         id: number;
     };
@@ -416,7 +417,7 @@ export type DeleteTrackedUrlResponses = {
 export type DeleteTrackedUrlResponse = DeleteTrackedUrlResponses[keyof DeleteTrackedUrlResponses];
 
 export type CreateTrackedUrlRedirectData = {
-    body?: CreateRedirectRequestModel;
+    body?: null | CreateRedirectRequestModel;
     path: {
         id: number;
     };
@@ -442,7 +443,7 @@ export type CreateTrackedUrlRedirectErrors = {
      */
     409: ProblemDetails;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: ProblemDetails;
     /**
@@ -463,7 +464,7 @@ export type CreateTrackedUrlRedirectResponses = {
 export type CreateTrackedUrlRedirectResponse = CreateTrackedUrlRedirectResponses[keyof CreateTrackedUrlRedirectResponses];
 
 export type DeleteTrackedUrlsData = {
-    body?: DeleteTrackedUrlsRequestModel;
+    body: DeleteTrackedUrlsRequestModel;
     path?: never;
     query?: never;
     url: '/umbraco/pagenotfoundtracker/api/v1/tracked-urls/delete';
@@ -500,7 +501,7 @@ export type DeleteTrackedUrlsResponses = {
 export type DeleteTrackedUrlsResponse = DeleteTrackedUrlsResponses[keyof DeleteTrackedUrlsResponses];
 
 export type DeleteMatchingTrackedUrlsData = {
-    body?: DeleteMatchingTrackedUrlsRequestModel;
+    body: DeleteMatchingTrackedUrlsRequestModel;
     path?: never;
     query?: never;
     url: '/umbraco/pagenotfoundtracker/api/v1/tracked-urls/delete-matching';

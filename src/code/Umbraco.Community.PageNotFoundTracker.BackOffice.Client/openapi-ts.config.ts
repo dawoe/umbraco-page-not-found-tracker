@@ -8,7 +8,7 @@ import { defineConfig } from '@hey-api/openapi-ts';
 // auth context.
 const input =
   process.env.OPENAPI_URL ??
-  'https://localhost:44401/umbraco/swagger/page-not-found-tracker-management-api/swagger.json';
+  'https://localhost:44401/umbraco/openapi/page-not-found-tracker-management-api.json';
 
 export default defineConfig({
   input,

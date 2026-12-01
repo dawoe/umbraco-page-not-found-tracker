@@ -114,7 +114,7 @@ internal sealed class RedirectOrderingTests : PageNotFoundTestBase
         using var bare = await this.GetWithoutFollowingAsync("/sitea/old-bare");
 
         // A culture specific registration (lower-case culture) for the domain culture.
-        this.GetRequiredService<IRedirectUrlService>().Register($"{home.Id}/old-culture", OtherPageKey, "en-us");
+        Assert.That(this.GetRequiredService<IRedirectUrlService>().RegisterWithStatus($"{home.Id}/old-culture", OtherPageKey, "en-us").Success, Is.True, "The redirect is registered.");
         using var cultureForm = await this.GetWithoutFollowingAsync("/sitea/old-culture");
 
         // The route is compared by the SHA-1 of the exact string, so case matters.
@@ -155,7 +155,7 @@ internal sealed class RedirectOrderingTests : PageNotFoundTestBase
     }
 
     private void RegisterRedirect(string route, Guid contentKey) =>
-        this.GetRequiredService<IRedirectUrlService>().Register(route, contentKey, null);
+        Assert.That(this.GetRequiredService<IRedirectUrlService>().RegisterWithStatus(route, contentKey, null).Success, Is.True, "The redirect is registered.");
 
     private async Task<HttpResponseMessage> GetWithoutFollowingAsync(string pathAndQuery)
     {
