@@ -10,7 +10,7 @@ Umbraco's normal `entityAction` extension type.
 | Tracked URLs (**Page not found**) | `page-not-found-tracker-url` |
 | Block rules (**Blocked URLs**) | `page-not-found-tracker-block-rule` |
 
-Umbraco 17 has no entity type manifest. These strings are the registration: an entity action lists them in
+Umbraco 18 has no entity type manifest. These strings are the registration: an entity action lists them in
 `forEntityTypes`.
 
 ## How the actions are shown

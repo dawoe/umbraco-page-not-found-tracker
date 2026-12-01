@@ -4,7 +4,8 @@ Guidance for Claude Code when working in this repository.
 
 ## Project overview
 
-`Umbraco.Community.PageNotFoundTracker` is an Umbraco 17 (LTS, .NET 10) package that records
+`Umbraco.Community.PageNotFoundTracker` is an Umbraco 18 (.NET 10) package (this branch; the Umbraco 17 line
+lives on `v17/develop`/`v17/main`, see Branches) that records
 requests that end in a 404 and, in later versions, lets editors turn tracked URLs into redirects
 or block them. Built today: the foundation (spec 1: solution, build, test, pack, publish, a test site
 that runs in four scenarios), 404 handling (spec 2: the configured 404 page is shown for missing pages
@@ -37,7 +38,7 @@ Specs (`docs/superpowers/specs/`, each has a matching GitHub issue; read the spe
 9. Edit block rules (issue #11): `docs/superpowers/specs/2026-11-09-edit-block-rules-design.md` (done)
 10. Delete tracked URLs (issue #8): `docs/superpowers/specs/2026-11-10-delete-tracked-urls-design.md` (done)
 11. Export tracked URLs (issue #9): `docs/superpowers/specs/2026-11-16-export-tracked-urls-design.md` (done)
-12. Umbraco 18 support and the v17 maintenance branches (issue #27): `docs/superpowers/specs/2026-12-01-umbraco-18-design.md` (in progress)
+12. Umbraco 18 support and the v17 maintenance branches (issue #27): `docs/superpowers/specs/2026-12-01-umbraco-18-design.md` (done)
 
 Plans (`docs/superpowers/plans/`):
 
@@ -55,14 +56,19 @@ Plans (`docs/superpowers/plans/`):
 - v17 maintenance branches: `docs/superpowers/plans/2026-12-01-v17-branches.md`
 - Umbraco 18 support: `docs/superpowers/plans/2026-12-01-umbraco-18.md`
 
-Branches: `develop` is the default and integration branch, `main` is the release branch. There is
-no `v17/develop`. Feature branches are named `feature/<issue>-<slug>` and branch off `develop`.
+Branches:
+- `develop`/`main` follow the newest Umbraco major (now 18). `develop` is the default and integration branch, `main`
+  the release branch. Feature branches are named `feature/<issue>-<slug>` and branch off `develop`.
+- The Umbraco 17 line (package 17.x) lives on `v17/develop` (integration) and `v17/main` (release), with its own
+  copies of the three workflows and its own CLAUDE.md. 17 fixes branch off `v17/develop`.
+- Fixes are cherry-picked between the lines where they apply; there is no forward merge from `v17/develop`.
+- When the next major ships, repeat the pattern: `v18/*` branches, a `Website-V19` test site.
 
 ## Solution layout
 
 - `src/Umbraco.Community.PageNotFoundTracker.slnx` — solution (slnx format; includes the test site)
 - `src/Directory.Build.props`, `src/Directory.Packages.props` — shared build/package metadata,
-  central package management (Umbraco pinned to `[17.8.0,18.0.0)`), `packages.lock.json` per project
+  central package management (Umbraco pinned to `[18.3.0,19.0.0)`), `packages.lock.json` per project
 - `src/code/Umbraco.Community.PageNotFoundTracker/` — entry package, the only packable project.
   Holds `UsePageNotFoundTracker()` (`Extensions/WebApplicationExtensions.cs`)
 - `src/code/Umbraco.Community.PageNotFoundTracker.Core/` — settings, models, interfaces only (block rule
@@ -92,7 +98,10 @@ no `v17/develop`. Feature branches are named `feature/<issue>-<slug>` and branch
   `Blocking/` and `ManagementApi/BlockRulesApiTests.cs`)
 - `src/test/Umbraco.Community.PageNotFoundTracker.E2E/` — Playwright tests (`tests/not-found.spec.ts`,
   `tests/dashboard.spec.ts`, `tests/redirect.spec.ts`, `tests/blocked.spec.ts`, `tests/export.spec.ts`)
-- `test-sites/Website-V17/` — Umbraco 17 test site (Clean starter kit), project-references the
+- `test-sites/Website-V17/` — the Umbraco 17 test site, kept on disk for reference but **not** in the solution and not
+  buildable on this branch (it pins Umbraco 17.8 and project-references the package projects, which now pull Umbraco 18:
+  NU1605). It is the working test site on the v17 branches.
+- `test-sites/Website-V18/` — Umbraco 18 test site (Umbraco 18.3.2, Clean 8.0.2), project-references the
   entry package, both persistence projects and BackOffice (the entry project references them `PrivateAssets=all`
   and never uses them in code, so a project-referencing site would not get their dlls: tracking would be off and
   the Management API missing); in the solution, never packed (`IsPackable=false`)
@@ -136,7 +145,7 @@ dotnet pack -c Release -o <output dir>
 pwsh .github/scripts/check-package.ps1 -PackageDirectory <output dir>   # run from the repo root
 
 # Test site (see launch profiles below); admin@example.com / 1234567890
-cd test-sites/Website-V17
+cd test-sites/Website-V18
 dotnet run --launch-profile single-site
 
 # E2E tests (single-site must be running on https://localhost:44401, started with a short flush
@@ -182,18 +191,19 @@ Packing facts:
   and the site crashes on start; with `CopyToPublishDirectory=Never` the assets become Build-only and pack
   silently drops them; a `StaticWebAssetDiscoveryPattern` alone defines no assets, so nothing is packed.
 - Controllers in the sibling dlls are found by a NuGet consumer without extra code: the consumer's build generates an
-  `ApplicationPart` attribute for every package dll that references MVC. Checked once (spec 4) with a minimal Umbraco
-  17.8 site that referenced the packed nupkg: the attributes listed BackOffice, the API routes answered 401 (not 404)
-  anonymously, and the swagger document and `entry-point.js` were served. Build such a check site under a short path
+  `ApplicationPart` attribute for every package dll that references MVC. Checked (spec 4) with a minimal Umbraco
+  17.8 site that referenced the packed nupkg, and again for 18.0.0 on Umbraco 18.3 (see Umbraco 18 below): the attributes
+  listed BackOffice, the API routes answered 401 (not 404) anonymously, and the OpenAPI document and `entry-point.js`
+  were served. Build such a check site under a short path
   (the long-path gotcha below drops package dlls from `ReferencePath` silently).
 - Verify pack changes in a fresh clone: a stale `staticwebassets.pack.json` in `obj/` can hide a broken setup.
 
 ## Launch profiles
 
-Defined in `test-sites/Website-V17/Properties/launchSettings.json` (all `launchBrowser=false`,
+Defined in `test-sites/Website-V18/Properties/launchSettings.json` (all `launchBrowser=false`,
 `ASPNETCORE_ENVIRONMENT=Development`). Scenario differences live only here, no per-scenario
 `appsettings` files. Every profile has its own port pair and its own database, so two profiles
-can run side by side. Run with `dotnet run --launch-profile <name>` from `test-sites/Website-V17`.
+can run side by side. Run with `dotnet run --launch-profile <name>` from `test-sites/Website-V18`.
 
 | Profile | Shape | HTTPS / HTTP | Site URLs | Database (`umbraco/Data/`) |
 |---|---|---|---|---|
@@ -312,12 +322,12 @@ Running a profile modifies the repo:
 
 - The `.sqlite.db` changes (Umbraco writes runtime rows such as `umbracoServer`, which carry the
   machine name, and uses WAL mode: `-wal`/`-shm` files appear and are gitignored).
-- Umbraco appends a generated `Imaging:HMACSecretKey` to the tracked `test-sites/Website-V17/appsettings.json`.
+- Umbraco appends a generated `Imaging:HMACSecretKey` to the tracked `test-sites/Website-V18/appsettings.json`.
 
 After local runs, restore both and never commit these incidental changes:
 
 ```bash
-git checkout -- test-sites/Website-V17/appsettings.json test-sites/Website-V17/umbraco/Data/*.sqlite.db
+git checkout -- test-sites/Website-V18/appsettings.json test-sites/Website-V18/umbraco/Data/*.sqlite.db
 ```
 
 Only commit a database deliberately (after a rebuild, see below), `git add` it by exact path.
@@ -331,10 +341,13 @@ servers in `.mcp.json` (Claude Code picks the file up; each profile has a server
 
 Per profile:
 
-1. Delete `test-sites/Website-V17/umbraco/Data/<profile>.sqlite.db*` (skip for a pure upgrade).
-2. `cd test-sites/Website-V17 && dotnet run --launch-profile <profile>`. Unattended install creates
+1. Delete `test-sites/Website-V18/umbraco/Data/<profile>.sqlite.db*` (skip for a pure upgrade).
+2. `cd test-sites/Website-V18 && dotnet run --launch-profile <profile>`. Unattended install creates
    the admin and the Clean content; `TestSetup/McpApiUserComposer.cs` creates the MCP API user.
-3. Wait for `https://localhost:<port>/umbraco/management/api/v1/server/status` to return 200.
+3. Wait for `https://localhost:<port>/umbraco/management/api/v1/server/status` to return 200. On a fresh database the
+   MCP API user is sometimes not created: the composer's `UmbracoApplicationStartedNotification` handler skips quietly
+   when the runtime level is not yet `Run`, which races the unattended install. Look for "Created MCP API user" in
+   the log; without it the token request answers 401 (`invalid_client`), and a restart creates the user.
 
 Then, per scenario:
 
@@ -346,7 +359,8 @@ Then, per scenario:
   3. For each site: `update-document-name` ("Site A"/"Site B"); `get-document-children` to find
      the `About` and `Blog` ids; `get-document-by-id` and point the `articleList` value inside
      `contentRows` at the site's own Blog (the copy still points at Site A's); then
-     `update-document-properties` for title, subtitle and `contentRows`, and for the About subtitle.
+     `update-document-properties` for title, subtitle and `contentRows`, for the About subtitle and for the Error
+     title ("Page not found - Site A/B").
   4. `put-document-domains` per site, e.g. `{"id": "<id>", "data": {"defaultIsoCode": null,
      "domains": [{"domainName": "localhost:44402/siteA", "isoCode": "en-US"}]}}` (hostnames:
      `www.siteA.local:44404` / `www.siteB.local:44404`). Always include the profile's HTTPS port in the
@@ -359,8 +373,8 @@ Then, per scenario:
   1. `get-default-language` (en-US stays default); `create-language` for `nl-NL` and `fr-FR`.
   2. `get-document-type-by-id` + `update-document-type` (send the full object without `id`): set
      `variesByCulture` on the `headerControls` composition (also its `title` and `subtitle`
-     properties), on `home` and on `content`.
-  3. For Home, About and Features: `get-document-by-id`, then `update-document` with three variants
+     properties), on `home`, on `content` and on `error` (the Error page varies by culture too).
+  3. For Home, About, Features and Error: `get-document-by-id`, then `update-document` with three variants
      (en-US, nl-NL, fr-FR) and per-culture title/subtitle values (names listed in the scenario
      content above; About/Features leave `title` empty).
   4. `put-document-domains` on Home: `localhost:44403/en`, `localhost:44403/nl`, `localhost:44403/fr`,
@@ -374,33 +388,38 @@ Then, per scenario:
 
 Finish every profile:
 
-1. Stop the site, confirm the port is free, `git checkout -- test-sites/Website-V17/appsettings.json`.
+1. Stop the site, confirm the port is free, `git checkout -- test-sites/Website-V18/appsettings.json`.
 2. Fold the WAL into the main file and shrink it:
    `node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('<db>');d.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();d.exec('VACUUM');d.close()"`
    (Node 24; `-wal`/`-shm` must be gone).
 3. Remove machine-specific runtime rows (Umbraco recreates them on boot):
    `DELETE FROM umbracoServer; DELETE FROM umbracoCacheInstruction; DELETE FROM umbracoLastSynced;` then `VACUUM`.
+   The V18 databases also drop every package trace (`pageNotFoundTracker*` tables, `__pageNotFoundTrackerMigrations` and
+   the `PageNotFoundTracker.%` row of `umbracoDistributedJob`), so a clone migrates the package fresh. The committed
+   V17 databases still carry tracking tables and runtime rows.
 4. Optionally boot a copy of the db to confirm it starts, then `git add` the exact `.sqlite.db` paths.
 
 ## Umbraco MCP
 
-- Package: `@umbraco-cms/mcp-dev@17` (npm dist-tag `lts-17`; floats within 17.x, resolved 17.6.12
-  when verified; npm `latest` is 18.x, so keep the `@17`). Docs: https://docs.umbraco.com/umbraco-developer-mcp
+- Package: `@umbraco-cms/mcp-dev@18` (floats within 18.x, resolved 18.3.0 when verified; it needs Node ^24.22.1, so
+  with nvm-windows run `nvm use 24.22.1` or later first). The v17 branches keep `@17`. Docs: https://docs.umbraco.com/umbraco-developer-mcp
 - `.mcp.json` (repo root, Claude Code) has four servers `umbraco-single-site`,
   `umbraco-multi-site-aliases`, `umbraco-multi-language`, `umbraco-multi-site-hostnames`.
   `.vscode/mcp.json` is a VS Code-format duplicate: **both files must be changed together.**
 - Each server env: `UMBRACO_CLIENT_ID`, `UMBRACO_CLIENT_SECRET`, `UMBRACO_BASE_URL` (the profile's
   HTTPS URL), `NODE_TLS_REJECT_UNAUTHORIZED=0` (local dev only, because of the self-signed dev
   certificate; never copy it to anything real), and `UMBRACO_INCLUDE_TOOL_COLLECTIONS=document,document-type,data-type,media,language,culture,template`.
-- The site seeds the matching API user itself: `test-sites/Website-V17/TestSetup/McpApiUserComposer.cs`
+- The site seeds the matching API user itself: `test-sites/Website-V18/TestSetup/McpApiUserComposer.cs`
   (Development only) creates user `mcp@example.com` (Api kind, Administrators) and its client
   credentials on startup from `UmbracoMcp__ClientId` / `UmbracoMcp__ClientSecret` in each profile's
   environment. Those must match `.mcp.json`. It is idempotent and logs a warning instead of failing boot.
 - Domain tools (`get-document-domains`, `put-document-domains`) are in the `document` collection;
   there is no `domain` collection.
-- On native Windows, Claude Code may need `"command": "cmd", "args": ["/c", "npx", "-y", "@umbraco-cms/mcp-dev@17"]`
+- On native Windows, Claude Code may need `"command": "cmd", "args": ["/c", "npx", "-y", "@umbraco-cms/mcp-dev@18"]`
   locally. The committed file keeps plain `npx` to stay cross-platform. The config was verified with a
-  scripted stdio client, not from a real Claude Code or VS Code session.
+  scripted stdio client, not from a real Claude Code or VS Code session. The V18 scenario databases were also built
+  through a scripted stdio client (`@modelcontextprotocol/sdk` `Client` + `StdioClientTransport` spawning `npx -y
+  @umbraco-cms/mcp-dev@18` with the `.mcp.json` env), because the session's MCP servers had not connected.
 - The `init-umbraco-mcp` skill's advice to never commit secrets and use least privilege is deliberately
   overridden (spec decision): the values are test-only and live in throwaway databases.
 
@@ -693,22 +712,29 @@ Umbraco's `/management/api`), controllers derive `TrackedUrlsControllerBase : Ma
 - `TrackedUrlQueryService` (Infrastructure, `ITrackedUrlQueryService` in Core, `AddUnique`) takes `IServiceProvider` and
   resolves `IDbContextFactory<PageNotFoundTrackerDbContext>` per call: the pooled factory runs its options action on
   first resolve, which must happen after the persistence gate opened, so an early API request must not resolve it.
-- Operation IDs are the action method names (`TrackedUrlsOperationIdHandler`; Umbraco's own handler only covers
-  `Umbraco.Cms.Api*`). Renaming an action method changes the generated client function name.
+- Operation IDs are the action method names (`TrackedUrlsOperationIdTransformer`, an `IOpenApiOperationTransformer`
+  that runs after Umbraco's `UmbracoOperationIdTransformer`, which would derive the ID from the route). Renaming an
+  action method changes the generated client function name.
 
 **OpenAPI and the generated client.** Document name `page-not-found-tracker-management-api` (`Constants.ApiName`), served
-at `/umbraco/swagger/page-not-found-tracker-management-api/swagger.json` when the environment is not Production, with
-Umbraco's `Backoffice-User` security on every operation. The client (`@hey-api/openapi-ts` 0.99, `openapi-ts.config.ts`
+at `/umbraco/openapi/page-not-found-tracker-management-api.json` (OpenAPI 3.1), with Umbraco's `Backoffice-User`
+security on every operation. Umbraco 18 replaced Swashbuckle with Microsoft.AspNetCore.OpenApi: the document is
+registered with `builder.AddBackOfficeOpenApiDocument(Constants.ApiName, d => d.WithTitle(...).WithBackOfficeAuthentication()
+.WithJsonOptions(BackOffice).ConfigureOpenApiOptions(...))` in `AddPageNotFoundTrackerManagementApi()` (guarded by a marker
+service, because it registers again on every call); controllers are included by `[MapToApi(Constants.ApiName)]` on
+`TrackedUrlsControllerBase`. `FileResultSchemaTransformer` describes the CSV export's `FileResult` as an inline binary
+string: without it the 18 document typed the export as a `FileResult` object (Umbraco's own fix is internal).
+`OpenApiDocument_describes_the_export_as_a_binary_file` pins it. The client (`@hey-api/openapi-ts` 0.99, `openapi-ts.config.ts`
 in the client project root, flat SDK functions, `throwOnError: true` so Umbraco's `tryExecute` gets a rejected promise)
 is committed in `src/api/`. Regenerate after an API change:
 
 ```bash
-# single-site running on 44401 (any running site works with OPENAPI_URL=<its swagger.json URL>)
+# single-site running on 44401 (any running site works with OPENAPI_URL=<its /umbraco/openapi/<doc>.json URL>)
 cd src/code/Umbraco.Community.PageNotFoundTracker.BackOffice.Client
 NODE_TLS_REJECT_UNAUTHORIZED=0 npm run generate-client   # self-signed dev cert: local dev only, never anywhere real
 ```
 
-Never commit the swagger file and never a base URL: the config sets `baseUrl: false` and patches `servers: [{ url: '/' }]`
+Never commit the OpenAPI document and never a base URL: the config sets `baseUrl: false` and patches `servers: [{ url: '/' }]`
 into the document (otherwise the generator writes the fetch origin into `types.gen.ts`). `entry.ts` configures the
 client at runtime with `UMB_AUTH_CONTEXT`'s `configureClient(client)` (server URL, credentials, bearer token with
 refresh, Umbraco's interceptors), then `markClientConfigured()` (`client-ready.ts`) releases code that waits for it.
@@ -827,7 +853,11 @@ A "Create redirect" row action (page rows only) opens a modal; confirming create
 
 **Default provider** `UmbracoRedirectProvider` (Infrastructure, internal, `AddUnique`), built on Umbraco's
 `IRedirectUrlService` (the "Redirect URL Management" dashboard shows the result and lets editors remove it). The target must be published; for a record with a culture and a culture-variant target it must be published in that culture (`IsInvariantOrHasCulture`, unit-tested only: no multi-culture integration setup). Facts
-verified against Umbraco 17.8 (`RedirectOrderingTests`, `UmbracoRedirectProviderTests` in Integration.Tests):
+verified against Umbraco 17.8 and re-verified on 18.3 by the same tests (`RedirectOrderingTests`,
+`UmbracoRedirectProviderTests` in Integration.Tests). Since Umbraco 18.1 `Register`/`Delete(Guid)` are obsolete: the
+provider uses `RegisterWithStatus` and `DeleteWithStatus(Guid)`. A failed register gives "Creating the redirect was
+cancelled by the site." (`CancelledByNotification`) or "The redirect could not be created."; a replace whose delete fails
+(anything but `Success`/`NotFound`) gives "The existing redirect for this URL could not be replaced." and registers nothing:
 
 - Payload `{ "targetKey": "<document key>" }`. A missing, garbage or empty-guid payload, or a target that is not published
   (`IPublishedContentCache.GetByIdAsync(key, false)` is null), gives a `Failure` with a readable message. For a record with
@@ -1280,6 +1310,30 @@ seam: `docs/extending/tracked-url-export.md`.
   follows Excel's documented behaviour), a mid-stream database failure against a real database (unit-tested with a throwing enumerable), and the
   Export button's visual placement in the toolbar (E2E drives the button by its data-mark).
 
+## Umbraco 18 (spec 12)
+
+Spec: `docs/superpowers/specs/2026-12-01-umbraco-18-design.md` (issue #27); plans
+`docs/superpowers/plans/2026-12-01-v17-branches.md` and `docs/superpowers/plans/2026-12-01-umbraco-18.md`. Package 18.0.0 is
+functionally identical to 17.0.0 (functional parity, not visual parity: where Umbraco 18 renders differently, 18 wins and
+tests and docs follow). What the port changed:
+
+- **Build.** Umbraco `[18.3.0,19.0.0)`, version 18.0.0, EF Core and OpenIddict unchanged (10.0.12, 7.7.1), still net10.0.
+  `check-pending-model-changes.ps1`: no new migration.
+- **OpenAPI.** See Dashboard, OpenAPI and the generated client. Regenerating the client gave the same SDK function names;
+  OpenAPI 3.1 writes nullables as `null | T`, the two delete-by bodies became required, `ProblemDetails` lost its index
+  signature. `tsc` and Vitest pass unchanged.
+- **Redirects.** `*WithStatus` methods, see Redirects.
+- **Client.** `@umbraco-cms/backoffice` ~18.3.0. The 17.8 internals the collection bases override
+  (`UmbCollectionViewElementBase` incl. `_selectable`/`_isSelectableItem`, the entity actions column and dropdown, the
+  text filter) are byte-identical in 18.3.2, and every E2E test passed, so the "re-check on every upgrade" items held on
+  18.3: tab order (weights 5 and 4), inline-versus-dropdown row actions, pagination texts, the picker's shadow DOM path.
+  Umbraco 18 deprecates passing `entityType`/`unique` through the entity actions column `value` (removed in 19); the
+  package passes only `{ name }` and gives each row an `UmbEntityContext`, so nothing changed.
+- **Test site.** `test-sites/Website-V18`, all four SQLite databases installed fresh on 18.3.2 + Clean 8.0.2 and the
+  scenarios rebuilt through MCP (see Rebuilding scenario databases). Clean 8 has the same document types, aliases
+  (`error`, `headerControls`, `contentRows`/`articleList`) and an Error page under Home.
+- **Not changed:** routes, operation IDs, settings, extension points, database tables.
+
 ## Retention (spec 8)
 
 Spec: `docs/superpowers/specs/2026-11-09-retention-cleanup-design.md`; plan `docs/superpowers/plans/2026-11-09-retention-cleanup.md`.
@@ -1339,7 +1393,7 @@ the page (and the sample it quotes) in the same change. Three checks fail the bu
   indentation and CRLF are ignored; `check-doc-samples.ps1`). Samples live in `src/samples/...Samples` (C#, built with the
   solution, one type per file, StyleCop-clean like the rest), in the client's `samples/` (TypeScript, `npm run
   check-samples`, outside the Vite build so nothing reaches the shipped bundle) and, for the `Program.cs` snippet of
-  `getting-started.md`, in `test-sites/Website-V17/Program.cs`. To change an example, edit the sample, then the quoting
+  `getting-started.md`, in `test-sites/Website-V18/Program.cs`. To change an example, edit the sample, then the quoting
   page. `bash`, `json` and untagged blocks are not checked.
 - **Settings.** `ConfigurationDocsTests` (Infrastructure.Tests) fails when a public setting of `PageNotFoundTrackerSettings`
   is not written as `` `Name` `` in `docs/configuration.md`, and when the first `json` block there does not bind to the
@@ -1358,15 +1412,15 @@ off-screen). Not built: a docs site, a generated API reference, translations.
 ## Tests
 
 - Unit: NUnit + Moq, coverlet. One project per code project with logic.
-- Integration (`Umbraco.Cms.Tests.Integration` 17.8.0; SQL Server tracking cases need `PNFT_SQLSERVER_CONNECTION`,
+- Integration (`Umbraco.Cms.Tests.Integration` 18.3.0, the range floor; SQL Server tracking cases need `PNFT_SQLSERVER_CONNECTION`,
   see Tracking): own `appsettings.Tests.json` (SQLite),
   `GlobalSetup.cs` in the global namespace. NUnit is pinned to 3.14.0 with `VersionOverride` in that
-  project only (AutoFixture.NUnit3 needs NUnit 3.x); the central `Moq` 4.21.0 and
+  project only (`Umbraco.Cms.Tests.Integration` 18.3 still pins NUnit 3.x); the central `Moq` 4.21.0 and
   `Microsoft.NET.Test.Sdk` 18.10.1 are what that package requires. Do not lower them.
 - Client: Vitest (`npm test` in the client project, `*.test.ts` next to the code) for pure logic only; the
   collection elements and the context subclasses (`PnftPagedCollectionContextBase` and its subclasses) are covered by E2E and manual checks. CI runs it before the client build.
-- E2E: `@umbraco/playwright-testhelpers` 17.0.36, the correct helper for Umbraco 17 (the Umbraco 18
-  helper is `@umbraco-cms/acceptance-test-helpers`; the API is the same, only the import differs).
+- E2E: `@umbraco-cms/acceptance-test-helpers` 18.3.2 (`@umbraco/playwright-testhelpers` is deprecated; the v17 branches
+  keep it at 17.0.36; the API is the same, only the import differs). All 31 tests passed unchanged on Umbraco 18.3.
   `tslib` is an explicit dev dependency because the helper needs it without declaring it. Copy
   `.env.example` to `.env` (gitignored). The site must be running on single-site (44401) with
   `Umbraco__Community__PageNotFoundTracker__FlushInterval=00:00:01` (see Dashboard). Umbraco marks
@@ -1386,13 +1440,13 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   `check-package.ps1`, then E2E against `single-site` (dev cert without trust, `curl -k` wait loop). The "Start
   test site" step sets `Umbraco__Community__PageNotFoundTracker__FlushInterval: '00:00:01'` for the dashboard tests.
   The Linux dev-cert/E2E step and that step env are unverified until the first PR run.
-- `beta-release.yml` (push to `develop`): unit + integration tests, pack with
+- `beta-release.yml` (push to `develop`; the v17 copy triggers on `v17/develop`): unit + integration tests, pack with
   `--version-suffix beta-<run number>`, push to MyGet feed `dawoe-umbraco`.
-- `release.yml` (manual `workflow_dispatch`, runs only from `main`): build, test, pack, publish to
+- `release.yml` (manual `workflow_dispatch`, runs only from `main`; the v17 copy only from `v17/main`): build, test, pack, publish to
   NuGet.org through OIDC (`NuGet/login`), `--skip-duplicate`.
 - After releasing a version from `main`, bump `VersionPrefix` (and `AssemblyVersion`) in
-  `src/Directory.Build.props` on `develop`; otherwise betas such as `17.0.0-beta-N` sort below the
-  released `17.0.0`.
+  `src/Directory.Build.props` on `develop`; otherwise betas such as `18.0.0-beta-N` sort below the
+  released `18.0.0`.
 - Known limitation: NuGet compares the prerelease label as a string, so `beta-10` sorts below `beta-9`
   and MyGet's "latest prerelease" is only reliable up to run 9 with `beta-<n>`. Changing the suffix to
   `beta.<n>` in `beta-release.yml` fixes it (left unchanged for the maintainer to decide).
@@ -1416,8 +1470,8 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   `AddUnique`, never `TryAdd` (see Composer order).
 - Layering: Core holds settings, models and interfaces only; behaviour goes in Infrastructure; the
   Management API in BackOffice; the entry project only wires.
-- Version prefix `17.0.0` tracks the Umbraco major. Umbraco packages come only through central package
-  management as `[17.8.0,18.0.0)`.
+- Version prefix `18.0.0` tracks the Umbraco major. Umbraco packages come only through central package
+  management as `[18.3.0,19.0.0)`.
 
 ### Client
 
@@ -1425,7 +1479,7 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   registers through `public/umbraco-package.json` and `src/entry.ts`.
 - Interactive elements carry `data-mark` attributes for E2E selectors.
 - No hard-coded dev-machine URLs in shipped client code.
-- Node 24.x (`24.13.1` in CI).
+- Node 24.x (`24.23.0` in CI; the MCP tooling needs 24.22.1 or later).
 
 ## Gotchas
 
@@ -1439,9 +1493,9 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   `ContentRoot` metadata in the entry csproj (see Packing facts); keep that metadata.
 - Umbraco 17.8.0 strips `Cache=Shared` from the SQLite connection string on every start, so the profiles
   omit it.
-- `clean` 7.0.8 is the Clean starter kit version that pairs with Umbraco 17; 8.x needs Umbraco 18.
-- `test-sites/Website-V17/Views/_ViewImports.cshtml` was copied from the reference site because the Clean
-  package does not ship it (without it `home.cshtml` fails to compile).
+- `clean` 8.0.2 is the Clean starter kit version that pairs with Umbraco 18 (7.0.8 pairs with 17).
+- `test-sites/Website-V18/Views/_ViewImports.cshtml` was copied from Website-V17 because the Clean
+  package (7 and 8) does not ship it (without it `home.cshtml` fails to compile).
 - The first start of a fresh database logs harmless "database not available" warnings before the
   unattended install creates it.
 - `Umbraco.Cms` appends secrets to `appsettings.json` (see Committed databases); always revert.
