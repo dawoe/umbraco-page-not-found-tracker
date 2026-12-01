@@ -43,7 +43,7 @@ internal sealed class TrackedUrlsApiTests : ManagementApiTest<GetTrackedUrlsCont
 
     private const string DeleteMatchingUrl = ListUrl + "/delete-matching";
 
-    private const string OpenApiDocumentUrl = "/umbraco/swagger/page-not-found-tracker-management-api/swagger.json";
+    private const string OpenApiDocumentUrl = "/umbraco/openapi/page-not-found-tracker-management-api.json";
 
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(60);
 
@@ -485,7 +485,6 @@ internal sealed class TrackedUrlsApiTests : ManagementApiTest<GetTrackedUrlsCont
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
-
 
     /// <summary>
     /// The package's OpenAPI document holds the operations with stable IDs.
