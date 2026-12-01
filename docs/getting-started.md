@@ -1,10 +1,11 @@
 # Getting started
 
-This guide takes an empty Umbraco 17 site to a working tracker.
+This guide takes an empty Umbraco 18 site to a working tracker.
 
 ## Requirements
 
-- Umbraco 17.8 or a later 17.x release, on .NET 10. Umbraco 18 is not supported yet.
+- Umbraco 18.3 or a later 18.x release, on .NET 10. For Umbraco 17, use version 17.x of the package (see
+  [Which version do I need?](README.md#which-version-do-i-need)).
 - SQLite or SQL Server as the Umbraco database. Both work out of the box. With any other database the site keeps
   working but nothing is tracked (see [An unsupported database](#an-unsupported-database)).
 
@@ -20,7 +21,7 @@ One package contains everything: the 404 handling, tracking, both dashboards and
 
 Call `UsePageNotFoundTracker()` in `Program.cs`, **after** `BootUmbracoAsync()` and **before** `UseUmbraco()`:
 
-<!-- sample: test-sites/Website-V17/Program.cs#program-pipeline -->
+<!-- sample: test-sites/Website-V18/Program.cs#program-pipeline -->
 ```csharp
 await app.BootUmbracoAsync();
 

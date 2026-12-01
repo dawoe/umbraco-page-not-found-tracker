@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.13.1'
+          node-version: '24.23.0'
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v4
@@ -128,7 +128,7 @@ jobs:
           Umbraco__Community__PageNotFoundTracker__FlushInterval: '00:00:01'
         run: |
           nohup dotnet run --no-build -c ${{ env.BUILD_CONFIG }} --launch-profile single-site > "$RUNNER_TEMP/site.log" 2>&1 &
-        working-directory: test-sites/Website-V17
+        working-directory: test-sites/Website-V18
 
       - name: Wait for test site
         run: |

@@ -119,7 +119,7 @@ internal sealed class BlockMiddlewareIntegrationTests : PageNotFoundTestBase
     [Test]
     public async Task Block_beats_a_redirect_for_the_same_url()
     {
-        this.GetRequiredService<IRedirectUrlService>().Register("/old-page", OtherPageKey, null);
+        Assert.That(this.GetRequiredService<IRedirectUrlService>().RegisterWithStatus("/old-page", OtherPageKey, null).Success, Is.True, "The redirect is registered.");
         using (HttpResponseMessage before = await this.GetAsync("/old-page"))
         {
             Assert.That(before.StatusCode, Is.EqualTo(HttpStatusCode.MovedPermanently), "The redirect must work before blocking.");

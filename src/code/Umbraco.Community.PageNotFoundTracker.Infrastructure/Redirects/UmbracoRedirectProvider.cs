@@ -1,10 +1,13 @@
 // Copyright (c) Dave Woestenborghs and contributors. Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using System.Text.Json;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Scoping;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
 using Umbraco.Community.PageNotFoundTracker.Core.Tracking;
 using Umbraco.Extensions;
@@ -25,10 +28,14 @@ internal sealed class UmbracoRedirectProvider : IRedirectProvider
     private const string TargetKeyProperty = "targetKey";
     private const string InvalidPayloadMessage = "A target page is required: the payload must be { \"targetKey\": \"<guid>\" }.";
     private const string TargetNotFoundMessage = "The target page does not exist or is not published.";
+    private const string RegisterCancelledMessage = "Creating the redirect was cancelled by the site.";
+    private const string RegisterFailedMessage = "The redirect could not be created.";
+    private const string ReplaceFailedMessage = "The existing redirect for this URL could not be replaced.";
 
     private readonly IRedirectUrlService redirectUrlService;
     private readonly IDomainCache domainCache;
     private readonly IPublishedContentCache contentCache;
+    private readonly ICoreScopeProvider scopeProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UmbracoRedirectProvider"/> class.
@@ -36,11 +43,17 @@ internal sealed class UmbracoRedirectProvider : IRedirectProvider
     /// <param name="redirectUrlService">Umbraco's redirect URL service.</param>
     /// <param name="domainCache">The domain cache.</param>
     /// <param name="contentCache">The published content cache.</param>
-    public UmbracoRedirectProvider(IRedirectUrlService redirectUrlService, IDomainCache domainCache, IPublishedContentCache contentCache)
+    /// <param name="scopeProvider">The scope provider, so replacing a redirect is all or nothing.</param>
+    public UmbracoRedirectProvider(
+        IRedirectUrlService redirectUrlService,
+        IDomainCache domainCache,
+        IPublishedContentCache contentCache,
+        ICoreScopeProvider scopeProvider)
     {
         this.redirectUrlService = redirectUrlService;
         this.domainCache = domainCache;
         this.contentCache = contentCache;
+        this.scopeProvider = scopeProvider;
     }
 
     /// <inheritdoc />
@@ -91,17 +104,34 @@ internal sealed class UmbracoRedirectProvider : IRedirectProvider
         var route = RedirectRouteBuilder.Build(rootId, url.RelativePath);
         var culture = string.IsNullOrWhiteSpace(url.Culture) ? null : url.Culture.ToLowerInvariant();
 
+        // The replace is all or nothing: the delete and the register share one scope, which completes only when the
+        // register succeeds. A register cancelled by a notification handler rolls the delete back.
+        using ICoreScope scope = this.scopeProvider.CreateCoreScope();
+
         // Replace an existing redirect for the same route and culture, so creating twice is safe.
         var existing = this.redirectUrlService.GetMostRecentRedirectUrl(route, culture);
         if (existing is not null
             && string.Equals(existing.Url, route, StringComparison.Ordinal)
             && string.Equals(NullIfEmpty(existing.Culture), culture, StringComparison.OrdinalIgnoreCase))
         {
-            // Delete(IRedirectUrl) fails in Umbraco 17.8 (it casts the integer id to a Guid), so delete by key.
-            this.redirectUrlService.Delete(existing.Key);
+            // Delete by key: Delete(IRedirectUrl) failed in Umbraco 17.8 (int id cast to a Guid).
+            // A redirect that is already gone (NotFound) needs no replacing.
+            RedirectUrlOperationStatus deleted = this.redirectUrlService.DeleteWithStatus(existing.Key);
+            if (deleted is not RedirectUrlOperationStatus.Success and not RedirectUrlOperationStatus.NotFound)
+            {
+                return RedirectResult.Failure(ReplaceFailedMessage);
+            }
         }
 
-        this.redirectUrlService.Register(route, targetKey, culture);
+        Attempt<IRedirectUrl?, RedirectUrlOperationStatus> registered = this.redirectUrlService.RegisterWithStatus(route, targetKey, culture);
+        if (!registered.Success)
+        {
+            return RedirectResult.Failure(registered.Status == RedirectUrlOperationStatus.CancelledByNotification
+                ? RegisterCancelledMessage
+                : RegisterFailedMessage);
+        }
+
+        scope.Complete();
         return RedirectResult.Success();
     }
 

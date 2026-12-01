@@ -77,7 +77,7 @@ You see Umbraco's plain 404 page, a blank page or the wrong site's page instead 
    [Multi-site and languages](multi-site-and-language.md).
 5. **Is a block rule in the way?** A matching [block rule](blocking.md) is answered before redirects run.
 
-Redirect handling cannot be switched off in Umbraco 17. If you changed the redirect backend, check your own provider
+Redirect handling cannot be switched off in Umbraco 18. If you changed the redirect backend, check your own provider
 (see [Redirect providers](extending/redirect-providers.md)).
 
 ## A block does not match

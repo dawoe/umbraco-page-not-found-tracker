@@ -43,7 +43,7 @@ internal sealed class TrackedUrlsApiTests : ManagementApiTest<GetTrackedUrlsCont
 
     private const string DeleteMatchingUrl = ListUrl + "/delete-matching";
 
-    private const string OpenApiDocumentUrl = "/umbraco/swagger/page-not-found-tracker-management-api/swagger.json";
+    private const string OpenApiDocumentUrl = "/umbraco/openapi/page-not-found-tracker-management-api.json";
 
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(60);
 
@@ -486,6 +486,25 @@ internal sealed class TrackedUrlsApiTests : ManagementApiTest<GetTrackedUrlsCont
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
+    /// <summary>
+    /// The export's 200 response is described as a binary CSV file, not as the server's FileResult type, so the
+    /// generated client reads it as a blob.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task OpenApiDocument_describes_the_export_as_a_binary_file()
+    {
+        using HttpResponseMessage response = await this.Client.GetAsync(new Uri(OpenApiDocumentUrl, UriKind.Relative));
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), body);
+        JsonNode? schema = JsonNode.Parse(body)!["paths"]?[ExportUrl]?["get"]?["responses"]?["200"]?["content"]?["text/csv"]?["schema"];
+        Assert.Multiple(() =>
+        {
+            Assert.That(schema?["type"]?.GetValue<string>(), Is.EqualTo("string"), schema?.ToJsonString());
+            Assert.That(schema?["format"]?.GetValue<string>(), Is.EqualTo("binary"), schema?.ToJsonString());
+        });
+    }
 
     /// <summary>
     /// The package's OpenAPI document holds the operations with stable IDs.
