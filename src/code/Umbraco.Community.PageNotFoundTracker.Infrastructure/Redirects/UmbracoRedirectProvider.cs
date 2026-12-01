@@ -1,10 +1,12 @@
 // Copyright (c) Dave Woestenborghs and contributors. Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using System.Text.Json;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
 using Umbraco.Community.PageNotFoundTracker.Core.Tracking;
 using Umbraco.Extensions;
@@ -25,6 +27,9 @@ internal sealed class UmbracoRedirectProvider : IRedirectProvider
     private const string TargetKeyProperty = "targetKey";
     private const string InvalidPayloadMessage = "A target page is required: the payload must be { \"targetKey\": \"<guid>\" }.";
     private const string TargetNotFoundMessage = "The target page does not exist or is not published.";
+    private const string RegisterCancelledMessage = "Creating the redirect was cancelled by the site.";
+    private const string RegisterFailedMessage = "The redirect could not be created.";
+    private const string ReplaceFailedMessage = "The existing redirect for this URL could not be replaced.";
 
     private readonly IRedirectUrlService redirectUrlService;
     private readonly IDomainCache domainCache;
@@ -97,11 +102,23 @@ internal sealed class UmbracoRedirectProvider : IRedirectProvider
             && string.Equals(existing.Url, route, StringComparison.Ordinal)
             && string.Equals(NullIfEmpty(existing.Culture), culture, StringComparison.OrdinalIgnoreCase))
         {
-            // Delete(IRedirectUrl) fails in Umbraco 17.8 (it casts the integer id to a Guid), so delete by key.
-            this.redirectUrlService.Delete(existing.Key);
+            // Delete by key: Delete(IRedirectUrl) failed in Umbraco 17.8 (int id cast to a Guid).
+            // A redirect that is already gone (NotFound) needs no replacing.
+            RedirectUrlOperationStatus deleted = this.redirectUrlService.DeleteWithStatus(existing.Key);
+            if (deleted is not RedirectUrlOperationStatus.Success and not RedirectUrlOperationStatus.NotFound)
+            {
+                return RedirectResult.Failure(ReplaceFailedMessage);
+            }
         }
 
-        this.redirectUrlService.Register(route, targetKey, culture);
+        Attempt<IRedirectUrl?, RedirectUrlOperationStatus> registered = this.redirectUrlService.RegisterWithStatus(route, targetKey, culture);
+        if (!registered.Success)
+        {
+            return RedirectResult.Failure(registered.Status == RedirectUrlOperationStatus.CancelledByNotification
+                ? RegisterCancelledMessage
+                : RegisterFailedMessage);
+        }
+
         return RedirectResult.Success();
     }
 

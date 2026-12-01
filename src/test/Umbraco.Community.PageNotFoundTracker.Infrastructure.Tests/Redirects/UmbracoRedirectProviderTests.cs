@@ -2,11 +2,13 @@
 
 using System.Text.Json;
 using Moq;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
 using Umbraco.Community.PageNotFoundTracker.Core.Tracking;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.Redirects;
@@ -33,6 +35,10 @@ internal sealed class UmbracoRedirectProviderTests
     public void SetUp()
     {
         this.redirects = new Mock<IRedirectUrlService>();
+        this.redirects
+            .Setup(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string?>()))
+            .Returns(Attempt.SucceedWithStatus<IRedirectUrl?, RedirectUrlOperationStatus>(RedirectUrlOperationStatus.Success, null));
+        this.redirects.Setup(r => r.DeleteWithStatus(It.IsAny<Guid>())).Returns(RedirectUrlOperationStatus.Success);
         this.domains = new Mock<IDomainCache>();
         this.domains.Setup(d => d.GetAll(false)).Returns([]);
         this.content = new Mock<IPublishedContentCache>();
@@ -75,7 +81,7 @@ internal sealed class UmbracoRedirectProviderTests
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.Message, Does.Contain("localhost:1/gone"));
         });
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -92,7 +98,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", "localhost:1/en", "nl-NL"), Payload(TargetKey), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.True);
-        this.redirects.Verify(r => r.Register("200/old", TargetKey, "nl-nl"), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("200/old", TargetKey, "nl-nl"), Times.Once);
     }
 
     /// <summary>
@@ -109,7 +115,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", "localhost:1/en", "fr-FR"), Payload(TargetKey), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.False);
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -128,7 +134,7 @@ internal sealed class UmbracoRedirectProviderTests
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.Message, Is.Not.Empty);
         });
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -147,7 +153,7 @@ internal sealed class UmbracoRedirectProviderTests
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.Message, Is.Not.Empty);
         });
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -161,7 +167,7 @@ internal sealed class UmbracoRedirectProviderTests
 
         await this.provider.CreateAsync(Row("/old", "localhost:1/sitea", string.Empty), Payload(TargetKey), CancellationToken.None);
 
-        this.redirects.Verify(r => r.Register("100/old", TargetKey, null), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("100/old", TargetKey, null), Times.Once);
     }
 
     /// <summary>
@@ -174,7 +180,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(TargetKey), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.True);
-        this.redirects.Verify(r => r.Register("/old", TargetKey, null), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("/old", TargetKey, null), Times.Once);
     }
 
     /// <summary>
@@ -189,7 +195,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", "localhost:1/sitea", string.Empty), Payload(TargetKey), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.False);
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -202,7 +208,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(Guid.NewGuid()), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.False);
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -218,7 +224,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(key), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.False);
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -245,7 +251,7 @@ internal sealed class UmbracoRedirectProviderTests
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.Message, Is.Not.Empty);
         });
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -264,8 +270,80 @@ internal sealed class UmbracoRedirectProviderTests
 
         await this.provider.CreateAsync(Row("/old", string.Empty, "en-US"), Payload(TargetKey), CancellationToken.None);
 
-        this.redirects.Verify(r => r.Delete(existingKey), Times.Once);
-        this.redirects.Verify(r => r.Register("/old", TargetKey, "en-us"), Times.Once);
+        this.redirects.Verify(r => r.DeleteWithStatus(existingKey), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("/old", TargetKey, "en-us"), Times.Once);
+    }
+
+    /// <summary>
+    /// A registration cancelled by a notification handler fails with a readable message.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_fails_when_registration_is_cancelled()
+    {
+        this.SetupRegisterStatus(RedirectUrlOperationStatus.CancelledByNotification);
+
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(TargetKey), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Message, Is.EqualTo("Creating the redirect was cancelled by the site."));
+        });
+    }
+
+    /// <summary>
+    /// A registration that fails for another reason fails with a readable message.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_fails_when_registration_fails()
+    {
+        this.SetupRegisterStatus(RedirectUrlOperationStatus.Unknown);
+
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, string.Empty), Payload(TargetKey), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Message, Is.EqualTo("The redirect could not be created."));
+        });
+    }
+
+    /// <summary>
+    /// When the existing redirect for the route cannot be deleted, nothing new is registered.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_does_not_register_when_replacing_the_existing_redirect_fails()
+    {
+        Guid existingKey = this.SetupExistingRedirect("/old", "en-us");
+        this.redirects.Setup(r => r.DeleteWithStatus(existingKey)).Returns(RedirectUrlOperationStatus.CancelledByNotification);
+
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, "en-US"), Payload(TargetKey), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Message, Is.EqualTo("The existing redirect for this URL could not be replaced."));
+        });
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>
+    /// When the existing redirect is already gone by the time it is deleted, the new one is still registered.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAsync_registers_when_the_existing_redirect_is_already_gone()
+    {
+        Guid existingKey = this.SetupExistingRedirect("/old", "en-us");
+        this.redirects.Setup(r => r.DeleteWithStatus(existingKey)).Returns(RedirectUrlOperationStatus.NotFound);
+
+        RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, "en-US"), Payload(TargetKey), CancellationToken.None);
+
+        Assert.That(result.Succeeded, Is.True);
+        this.redirects.Verify(r => r.RegisterWithStatus("/old", TargetKey, "en-us"), Times.Once);
     }
 
     /// <summary>
@@ -285,7 +363,7 @@ internal sealed class UmbracoRedirectProviderTests
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.Message, Does.Contain("nl-NL"));
         });
-        this.redirects.Verify(r => r.Register(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        this.redirects.Verify(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     /// <summary>
@@ -301,7 +379,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, "nl-NL"), Payload(key), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.True);
-        this.redirects.Verify(r => r.Register("/old", key, "nl-nl"), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("/old", key, "nl-nl"), Times.Once);
     }
 
     /// <summary>
@@ -317,7 +395,7 @@ internal sealed class UmbracoRedirectProviderTests
         RedirectResult result = await this.provider.CreateAsync(Row("/old", string.Empty, "nl-NL"), Payload(key), CancellationToken.None);
 
         Assert.That(result.Succeeded, Is.True);
-        this.redirects.Verify(r => r.Register("/old", key, "nl-nl"), Times.Once);
+        this.redirects.Verify(r => r.RegisterWithStatus("/old", key, "nl-nl"), Times.Once);
     }
 
     private static IPublishedContent Target(bool variesByCulture, params string[] publishedCultures)
@@ -334,6 +412,22 @@ internal sealed class UmbracoRedirectProviderTests
         target.SetupGet(t => t.ContentType).Returns(type.Object);
         target.SetupGet(t => t.Cultures).Returns(cultures);
         return target.Object;
+    }
+
+    private void SetupRegisterStatus(RedirectUrlOperationStatus status) =>
+        this.redirects
+            .Setup(r => r.RegisterWithStatus(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string?>()))
+            .Returns(Attempt.FailWithStatus<IRedirectUrl?, RedirectUrlOperationStatus>(status, null));
+
+    private Guid SetupExistingRedirect(string url, string culture)
+    {
+        var existing = new Mock<IRedirectUrl>();
+        var existingKey = Guid.NewGuid();
+        existing.SetupGet(e => e.Key).Returns(existingKey);
+        existing.SetupGet(e => e.Url).Returns(url);
+        existing.SetupGet(e => e.Culture).Returns(culture);
+        this.redirects.Setup(r => r.GetMostRecentRedirectUrl(url, culture)).Returns(existing.Object);
+        return existingKey;
     }
 
     private static TrackedUrl Row(string relativePath, string domain, string culture) =>
