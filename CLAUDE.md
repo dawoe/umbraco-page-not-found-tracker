@@ -52,8 +52,14 @@ Plans (`docs/superpowers/plans/`):
 - Export: `docs/superpowers/plans/2026-11-16-export-tracked-urls.md`
 - Delete tracked URLs: `docs/superpowers/plans/2026-11-10-delete-tracked-urls.md`
 
-Branches: `develop` is the default and integration branch, `main` is the release branch. There is
-no `v17/develop`. Feature branches are named `feature/<issue>-<slug>` and branch off `develop`.
+Branches:
+- `develop`/`main` follow the newest Umbraco major. `develop` is the repository's default branch.
+- **This branch is the Umbraco 17 line (package 17.x).** `v17/develop` is its integration branch, `v17/main` its
+  release branch.
+- Fixes for 17 branch off `v17/develop` as `feature/<issue>-<slug>` and go back into it through a PR.
+- Fixes are cherry-picked between the lines where they apply. There is no forward merge from `v17/develop` into
+  `develop`.
+- After a 17.x release from `v17/main`, bump `VersionPrefix`/`AssemblyVersion` on `v17/develop`.
 
 ## Solution layout
 
@@ -1379,17 +1385,21 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   and `PNFT_REQUIRE_SQLSERVER=true` on the test step (test-only values, literal because service settings cannot read the `env` context). Keep the three
   in step. The service container is unverified until the first CI run.
 - All three workflows run the client `npm test` (Vitest) between `npm ci` and `npm run build`.
-- `pr-validation.yml` (PRs to `develop`): client test and build, restore, build, test with coverage, pack and
+- On this line the workflows trigger on `v17/develop` and `v17/main`. `develop`/`main` carry their own copies of the
+  three workflows for the newest major.
+- `pr-validation.yml` (PRs to `v17/develop`): client test and build, restore, build, test with coverage, pack and
   `check-package.ps1`, then E2E against `single-site` (dev cert without trust, `curl -k` wait loop). The "Start
   test site" step sets `Umbraco__Community__PageNotFoundTracker__FlushInterval: '00:00:01'` for the dashboard tests.
   The Linux dev-cert/E2E step and that step env are unverified until the first PR run.
-- `beta-release.yml` (push to `develop`): unit + integration tests, pack with
+- `beta-release.yml` (push to `v17/develop`): unit + integration tests, pack with
   `--version-suffix beta-<run number>`, push to MyGet feed `dawoe-umbraco`.
-- `release.yml` (manual `workflow_dispatch`, runs only from `main`): build, test, pack, publish to
+- `release.yml` (manual `workflow_dispatch`, runs only from `v17/main`): build, test, pack, publish to
   NuGet.org through OIDC (`NuGet/login`), `--skip-duplicate`.
-- After releasing a version from `main`, bump `VersionPrefix` (and `AssemblyVersion`) in
-  `src/Directory.Build.props` on `develop`; otherwise betas such as `17.0.0-beta-N` sort below the
-  released `17.0.0`.
+- After releasing a version from `v17/main`, bump `VersionPrefix` (and `AssemblyVersion`) in
+  `src/Directory.Build.props` on `v17/develop`; otherwise betas such as `17.0.1-beta-N` sort below the
+  released `17.0.1`.
+- The NuGet readme (`src/assets/readme.md`) links to the docs on `blob/v17/main`, because `develop` holds the newest
+  major's docs.
 - Known limitation: NuGet compares the prerelease label as a string, so `beta-10` sorts below `beta-9`
   and MyGet's "latest prerelease" is only reliable up to run 9 with `beta-<n>`. Changing the suffix to
   `beta.<n>` in `beta-release.yml` fixes it (left unchanged for the maintainer to decide).
