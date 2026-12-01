@@ -84,23 +84,23 @@ export const createTrackedUrlRedirect = <ThrowOnError extends boolean = true>(op
     }
 });
 
-export const deleteTrackedUrls = <ThrowOnError extends boolean = true>(options?: Options<DeleteTrackedUrlsData, ThrowOnError>): RequestResult<DeleteTrackedUrlsResponses, DeleteTrackedUrlsErrors, ThrowOnError> => (options?.client ?? client).post<DeleteTrackedUrlsResponses, DeleteTrackedUrlsErrors, ThrowOnError>({
+export const deleteTrackedUrls = <ThrowOnError extends boolean = true>(options: Options<DeleteTrackedUrlsData, ThrowOnError>): RequestResult<DeleteTrackedUrlsResponses, DeleteTrackedUrlsErrors, ThrowOnError> => (options.client ?? client).post<DeleteTrackedUrlsResponses, DeleteTrackedUrlsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/umbraco/pagenotfoundtracker/api/v1/tracked-urls/delete',
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
-export const deleteMatchingTrackedUrls = <ThrowOnError extends boolean = true>(options?: Options<DeleteMatchingTrackedUrlsData, ThrowOnError>): RequestResult<DeleteMatchingTrackedUrlsResponses, DeleteMatchingTrackedUrlsErrors, ThrowOnError> => (options?.client ?? client).post<DeleteMatchingTrackedUrlsResponses, DeleteMatchingTrackedUrlsErrors, ThrowOnError>({
+export const deleteMatchingTrackedUrls = <ThrowOnError extends boolean = true>(options: Options<DeleteMatchingTrackedUrlsData, ThrowOnError>): RequestResult<DeleteMatchingTrackedUrlsResponses, DeleteMatchingTrackedUrlsErrors, ThrowOnError> => (options.client ?? client).post<DeleteMatchingTrackedUrlsResponses, DeleteMatchingTrackedUrlsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/umbraco/pagenotfoundtracker/api/v1/tracked-urls/delete-matching',
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
