@@ -45,7 +45,7 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: '11.x'
 
       - name: NPM install
         run: npm ci
@@ -111,7 +111,7 @@ jobs:
       - name: Setup .NET Core
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: '11.x'
 
       # Get a short-lived NuGet API key
       - name: NuGet login (OIDC to temp API key)

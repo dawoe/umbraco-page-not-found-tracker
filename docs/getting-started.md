@@ -1,11 +1,11 @@
 # Getting started
 
-This guide takes an empty Umbraco 18 site to a working tracker.
+This guide takes an empty Umbraco 19 site to a working tracker.
 
 ## Requirements
 
-- Umbraco 18.3 or a later 18.x release, on .NET 10. For Umbraco 17, use version 17.x of the package (see
-  [Which version do I need?](README.md#which-version-do-i-need)).
+- Umbraco 19.0 or a later 19.x release, on .NET 11. For Umbraco 18 or 17, use version 18.x or 17.x of the package
+  (see [Which version do I need?](README.md#which-version-do-i-need)).
 - SQLite or SQL Server as the Umbraco database. Both work out of the box. With any other database the site keeps
   working but nothing is tracked (see [An unsupported database](#an-unsupported-database)).
 
@@ -21,7 +21,7 @@ One package contains everything: the 404 handling, tracking, both dashboards and
 
 Call `UsePageNotFoundTracker()` in `Program.cs`, **after** `BootUmbracoAsync()` and **before** `UseUmbraco()`:
 
-<!-- sample: test-sites/Website-V18/Program.cs#program-pipeline -->
+<!-- sample: test-sites/Website-V19/Program.cs#program-pipeline -->
 ```csharp
 await app.BootUmbracoAsync();
 
@@ -56,7 +56,8 @@ but missing files, and blocking, do not.
 The package answers a 404 with a page from your own content tree.
 
 1. Create a document type with a template for your 404 page, for example with the alias `error`. The Clean starter kit
-   already has one.
+   already has one. Clean for Umbraco 19 also handles missing pages itself, which stops missing pages being tracked:
+   add the composer from [When another package handles missing pages](how-it-works.md#when-another-package-handles-missing-pages).
 2. Create and **publish** a page of that type under the root of each site. A multi-language site needs the page
    published in each language.
 3. Tell the package the alias in `appsettings.json`:

@@ -8,8 +8,8 @@ namespace Umbraco.Community.PageNotFoundTracker.BackOffice.Configuration;
 
 /// <summary>
 /// Describes a <see cref="FileResult"/> response (the CSV export) as an inline binary string instead of the server type's
-/// properties, so a generated client reads the response as a file. Umbraco 18 applies the same fix to its own document
-/// only (its transformer is internal).
+/// properties, so a generated client reads the response as a file. Umbraco 18 and 19 apply the same fix to their own
+/// document only (their transformer is internal).
 /// </summary>
 internal sealed class FileResultSchemaTransformer : IOpenApiSchemaTransformer
 {

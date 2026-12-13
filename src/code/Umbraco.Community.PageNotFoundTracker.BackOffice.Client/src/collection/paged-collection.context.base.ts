@@ -26,8 +26,10 @@ export interface PnftFilterOptionsRepository {
  *
  * Nothing is requested at construction: the collection element loads the list when it is rendered.
  *
- * The overrides mirror Umbraco 17.8 behaviour (`collection-default.context.js`, incl. its protected members);
- * re-check them on every Umbraco upgrade.
+ * The overrides mirror the behaviour of `collection-default.context.js` (incl. its protected members), checked on
+ * Umbraco 17.8, 18.3 and 19.0; re-check them on every Umbraco upgrade. Umbraco 19's `_requestCollection` has a
+ * latest-request guard (a response that a newer request replaced is ignored) and a protected `_setCollectionData`
+ * hook; this override deliberately uses neither.
  */
 export abstract class PnftPagedCollectionContextBase<
   TItem extends { entityType: string; unique: string },
