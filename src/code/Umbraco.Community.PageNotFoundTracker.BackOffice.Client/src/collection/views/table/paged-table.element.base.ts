@@ -42,7 +42,7 @@ export abstract class PnftPagedTableElementBase<TItem extends { entityType: stri
 
   /**
    * Whether rows get selection checkboxes. Off by default (the block rule table). Even when on, rows are only selectable
-   * while the collection's selection is (17.8 makes it selectable when a bulk action is permitted for the collection).
+   * while the collection's selection is (17.8, 18.3 and 19.0 make it selectable when a bulk action is permitted for the collection).
    */
   protected readonly allowSelection: boolean = false;
 
@@ -84,7 +84,7 @@ export abstract class PnftPagedTableElementBase<TItem extends { entityType: stri
     super.willUpdate(changedProperties);
 
     if (changedProperties.has('_selectable') || changedProperties.has('_multiple') || changedProperties.has('_selectOnly')) {
-      // As the 17.8 table collection view: select-all (current page only) when the selection allows several.
+      // As the 17.8/18.3/19.0 table collection view: select-all (current page only) when the selection allows several.
       const allowSelection = this.allowSelection && this._selectable;
       this.#tableConfig = {
         allowSelection,
@@ -103,7 +103,7 @@ export abstract class PnftPagedTableElementBase<TItem extends { entityType: stri
   #buildColumns() {
     const columns: Array<UmbTableColumn> = this.columns.map((column) => ({
       // umb-table renders the name inside its sort button; a template lets the header carry its data-mark.
-      // The cast mirrors 17.8 umb-table header rendering (name is typed string); re-check on an Umbraco upgrade.
+      // The cast mirrors the 17.8/18.3/19.0 umb-table header rendering (name is typed string); re-check on an Umbraco upgrade.
       name: html`<span data-mark=${column.sortMark}>${this.localize.term(column.labelKey)}</span>` as unknown as string,
       alias: column.alias,
       allowSorting: true,
@@ -173,7 +173,7 @@ export abstract class PnftPagedTableElementBase<TItem extends { entityType: stri
   };
 
   /**
-   * Passes `umb-table`'s selection events to the collection's selection, as the 17.8 table collection view does: one
+   * Passes `umb-table`'s selection events to the collection's selection, as the 17.8/18.3/19.0 table collection view does: one
    * row (the event names it) or select-all/deselect-all (the table's whole selection).
    */
   #onSelected(event: UmbTableSelectedEvent) {
