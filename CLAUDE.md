@@ -39,6 +39,7 @@ Specs (`docs/superpowers/specs/`, each has a matching GitHub issue; read the spe
 10. Delete tracked URLs (issue #8): `docs/superpowers/specs/2026-11-10-delete-tracked-urls-design.md` (done)
 11. Export tracked URLs (issue #9): `docs/superpowers/specs/2026-11-16-export-tracked-urls-design.md` (done)
 12. Umbraco 18 support and the v17 maintenance branches (issue #27): `docs/superpowers/specs/2026-12-01-umbraco-18-design.md` (done)
+13. Umbraco 19 support and the v18 maintenance branches (issue #30): `docs/superpowers/specs/2026-12-13-umbraco-19-design.md`
 
 Plans (`docs/superpowers/plans/`):
 
@@ -55,6 +56,8 @@ Plans (`docs/superpowers/plans/`):
 - Delete tracked URLs: `docs/superpowers/plans/2026-11-10-delete-tracked-urls.md`
 - v17 maintenance branches: `docs/superpowers/plans/2026-12-01-v17-branches.md`
 - Umbraco 18 support: `docs/superpowers/plans/2026-12-01-umbraco-18.md`
+- v18 maintenance branches: `docs/superpowers/plans/2026-12-13-v18-branches.md`
+- Umbraco 19 support: `docs/superpowers/plans/2026-12-13-umbraco-19.md`
 
 Branches:
 - `develop`/`main` follow the newest Umbraco major (now 18). `develop` is the default and integration branch, `main`
