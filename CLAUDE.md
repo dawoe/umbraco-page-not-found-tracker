@@ -1478,8 +1478,53 @@ Umbraco 19 renders differently, 19 wins and tests and docs follow). What the por
 - **MCP.** `@umbraco-cms/mcp-dev@19` in `.mcp.json` and `.vscode/mcp.json`.
 - **Not changed:** routes, operation IDs, settings, the other extension points, database tables.
 
-**Verification (package 19.0.0 on Umbraco 19.0).** To be recorded (spec 13, verification task): tests and build, pack
-in a fresh clone, a consumer site from the nupkg, the upgrade from 18 with data, and the scenarios.
+**Re-check before releasing.** The finder docs (`docs/how-it-works.md#when-another-package-handles-missing-pages`, the
+troubleshooting entry, `getting-started.md`) and the test site's composer rest on Clean 19.0.0-rc04 registering
+`ErrorPageLastChanceFinder` from `Clean.Core.Composing.CleanCoreComposer`. Re-check with Clean 19 stable: the composer
+name and namespace, whether it still registers a last-chance finder (without the composer a page 404 is not tracked),
+and the docs' `using Clean.Core.Composing`.
+
+**Verification (2026-12-13, package 19.0.0 on Umbraco 19.0).**
+
+- **Tests.** Build zero warnings besides NU1903 (`--no-incremental`). Unit 98 + 389, integration 307 with SQL Server
+  (LocalDB `pnft-test`, nothing skipped), Vitest 162, `check-samples`, the three doc checks, `check-pending-model-changes.ps1`
+  (no pending changes). E2E 31/31 on V19 `single-site` (the client task; not re-run here).
+- **Pack** in a fresh clone of the branch: one `19.0.0` nupkg (plus the snupkg), `check-package.ps1` passed.
+- **Consumer site** (Umbraco 19.0.0 from `Umbraco.Templates` 19.0.0 under `C:\forks\pnft19-consumer`, net11.0, the nupkg
+  from a local folder (the restored package's sha512 matched it), SQLite, Development): the six API routes tried answered
+  401 anonymously, `/umbraco/openapi/page-not-found-tracker-management-api.json` 200 (OpenAPI 3.1.2) with the 13 operation
+  IDs, `entry-point.js` 200, a file 404 was tracked and all three migrations applied. A missing page answered 200 (empty
+  install, "no published content" page). With `ASPNETCORE_ENVIRONMENT=Production` this document and Umbraco's `management`
+  document answered 404, the API 401 and `entry-point.js` 200. Then `clean` 19.0.0-rc04 and
+  `NotFoundPageDocumentTypeAlias` = `error` (no `_ViewImports.cshtml` copy needed: the 19 template ships the same file):
+  without the composer a missing page answered 404 with Clean's Error page and was **not** tracked, a missing file was
+  tracked; with the composer copied from `how-it-works.md` (the three usings the docs name, `Umbraco.Cms.Core.DependencyInjection`
+  came from the template's global usings) the missing page answered 404 with a body byte-identical to `/error/` and was
+  tracked. Clean quirk, not ours: Clean added to an **already installed** site leaves `umbracoDocumentUrl` empty, so after
+  the next restart every URL shows "no published content" ("Cached 0 document URLs"). A control site with only Clean (no
+  package) did the same; a site installed in the same start as Clean rebuilt its URLs after Clean's migration ("Cached 34
+  document URLs"), as the V19 test-site databases were. Forcing Umbraco's URL rebuild (deleting the
+  `UmbracoUrlGeneration` and `UmbracoUrlAliasGeneration` rows of `umbracoKeyValue` with the site stopped) fixed it.
+- **Upgrade from 18 with data.** V18 `single-site` (package 18, worktree of `v18/develop` at `C:\forks\pnft-v18`) on a
+  copy of its database: two tracked URLs (a page and a file) and a `/pnft-upgrade-block/*` 410 rule created through the
+  API. V19 `single-site` on that copy (command-line connection string): Umbraco upgraded unattended, the package applied no
+  migration (still the same three), the API listed both rows and the rule, the blocked path answered 410 with an empty
+  body, and a new page 404 was tracked (the composer works on the upgraded database). Unlike 17 to 18, the Clean 8 content
+  rendered under Clean 19's views (`/`, `/about`, the 404 page). The copy was deleted.
+- **Scenarios** (`FlushInterval=00:00:01`, client-credentials token, a run-scoped prefix, rules and rows deleted
+  afterwards, databases restored): `multi-site-aliases` 20/20 and `multi-language` 33/33. Per site or culture: the 404
+  page and the file 404 with that site's or culture's Error page, both rows tracked (hit count 1) with the domain and
+  culture, creating a redirect to About removed the row and the URL answered 301 to `/sitea/about/?q=1` (`/siteb/...`,
+  `/en/about/`, `/nl/over-ons/`, `/fr/a-propos/`), and a 403 rule scoped to that domain and culture blocked only that site
+  or culture with an empty body (the others kept their 404 page). `multi-site-hostnames` (with `curl -k --resolve`, no
+  hosts file needed): each hostname got its own Error page with 404 for a page and a file, and the four rows were tracked
+  per hostname domain (`www.sitea.local:44404`, `www.siteb.local:44404`, `en-US`). `sql-server` 9/9 the same checks without
+  domains, on a separate LocalDB database `PageNotFoundTracker19` (the three migrations in `dbo.__pageNotFoundTrackerMigrations`;
+  dropped afterwards; the existing `PageNotFoundTracker` database was left alone). The API client id passed on the command
+  line already carried the `umbraco-back-office-` prefix.
+- **Not checked:** the dashboards' visual layout under Umbraco 19 (E2E drives the DOM), Excel opening the export, a
+  load-balanced setup, the session's own MCP servers on `@19` (the databases were built with the scripted client), Clean
+  19 stable (not released), and the consumer site with SQL Server (the `sql-server` profile covers it).
 
 ## Retention (spec 8)
 
