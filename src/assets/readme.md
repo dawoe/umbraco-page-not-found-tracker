@@ -10,7 +10,7 @@ and files, and lets editors turn the tracked URLs into redirects or block them.
 - **Redirects** and **blocking** straight from the dashboard.
 
 Supports **Umbraco 18.3** and later 18.x releases (.NET 10). For Umbraco 17.8 and later 17.x, use version 17.x of this
-package ([which version do I need?](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md#which-version-do-i-need)).
+package ([which version do I need?](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v18/main/docs/README.md#which-version-do-i-need)).
 
 ## Installation
 
@@ -63,7 +63,7 @@ Optional, under `Umbraco:Community:PageNotFoundTracker` in `appsettings.json`, r
 | `CleanupAfterDays` | `365` | Remove a tracked URL once its last hit is more than this many days ago. |
 
 All settings, with examples, are described in the
-[configuration reference](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/configuration.md).
+[configuration reference](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v18/main/docs/configuration.md).
 
 Full documentation (getting started, dashboards, redirects, blocking, extension points, troubleshooting):
-https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md
+https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v18/main/docs/README.md

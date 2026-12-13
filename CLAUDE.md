@@ -57,12 +57,12 @@ Plans (`docs/superpowers/plans/`):
 - Umbraco 18 support: `docs/superpowers/plans/2026-12-01-umbraco-18.md`
 
 Branches:
-- `develop`/`main` follow the newest Umbraco major (now 18). `develop` is the default and integration branch, `main`
-  the release branch. Feature branches are named `feature/<issue>-<slug>` and branch off `develop`.
-- The Umbraco 17 line (package 17.x) lives on `v17/develop` (integration) and `v17/main` (release), with its own
-  copies of the three workflows and its own CLAUDE.md. 17 fixes branch off `v17/develop`.
-- Fixes are cherry-picked between the lines where they apply; there is no forward merge from `v17/develop`.
-- When the next major ships, repeat the pattern: `v18/*` branches, a `Website-V19` test site.
+- This is the Umbraco 18 line (package 18.x): `v18/develop` is the integration branch and `v18/main` the release
+  branch, with their own copies of the three workflows and their own CLAUDE.md. 18 fixes are named
+  `feature/<issue>-<slug>` and branch off `v18/develop`.
+- `develop`/`main` follow the newest Umbraco major; `v17/develop` and `v17/main` carry the Umbraco 17 line (package 17.x).
+- Fixes are cherry-picked between the lines where they apply; there is no forward merge between the lines.
+- After an 18.x release from `v18/main`, bump the version on `v18/develop`.
 
 ## Solution layout
 
@@ -1467,23 +1467,23 @@ off-screen). Not built: a docs site, a generated API reference, translations.
   and `PNFT_REQUIRE_SQLSERVER=true` on the test step (test-only values, literal because service settings cannot read the `env` context). Keep the three
   in step. The service container is unverified until the first CI run.
 - All three workflows run the client `npm test` (Vitest) between `npm ci` and `npm run build`.
-- `pr-validation.yml` (PRs to `develop`): client test and build, restore, build, test with coverage, pack and
+- `pr-validation.yml` (PRs to `v18/develop`): client test and build, restore, build, test with coverage, pack and
   `check-package.ps1`, then E2E against `single-site` (dev cert without trust, `curl -k` wait loop). The "Start
   test site" step sets `Umbraco__Community__PageNotFoundTracker__FlushInterval: '00:00:01'` for the dashboard tests.
   The Linux dev-cert/E2E step and that step env are unverified until the first PR run.
-- `beta-release.yml` (push to `develop`; the v17 copy triggers on `v17/develop`): unit + integration tests, pack with
+- `beta-release.yml` (push to `v18/develop`): unit + integration tests, pack with
   `--version-suffix beta-<run number>`, push to MyGet feed `dawoe-umbraco`.
-- `release.yml` (manual `workflow_dispatch`, runs only from `main`; the v17 copy only from `v17/main`): build, test, pack, publish to
+- `release.yml` (manual `workflow_dispatch`, runs only from `v18/main`): build, test, pack, publish to
   NuGet.org through OIDC (`NuGet/login`), `--skip-duplicate`.
-- After releasing a version from `main`, bump `VersionPrefix` (and `AssemblyVersion`) in
-  `src/Directory.Build.props` on `develop`; otherwise betas such as `18.0.0-beta-N` sort below the
-  released `18.0.0`.
+- After releasing a version from `v18/main`, bump `VersionPrefix` (and `AssemblyVersion`) in
+  `src/Directory.Build.props` on `v18/develop`; otherwise betas such as `18.0.1-beta-N` sort below the
+  released `18.0.1`.
 - Known limitation: NuGet compares the prerelease label as a string, so `beta-10` sorts below `beta-9`
   and MyGet's "latest prerelease" is only reliable up to run 9 with `beta-<n>`. Changing the suffix to
   `beta.<n>` in `beta-release.yml` fixes it (left unchanged for the maintainer to decide).
 - Secrets that must exist (maintainer creates them, never this repo): `MYGET_API_KEY` and `NUGET_USER`
   (NuGet.org username, plus a trusted publishing policy for this repository and `release.yml` on NuGet.org).
-- Repository settings: default branch `develop`, release branch `main`.
+- Repository settings: default branch `develop`; this line's integration branch is `v18/develop`, release branch `v18/main`.
 
 ## Coding conventions
 
