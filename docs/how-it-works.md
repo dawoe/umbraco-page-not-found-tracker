@@ -38,6 +38,50 @@ Details worth knowing:
 - An existing page that has no template counts as missing and is answered by the 404 page.
 - A protected 404 page shows the login page that protects it, with status 404.
 
+### When another package handles missing pages
+
+Umbraco has one "last step" for a URL that matches no content, and the last package to register one wins. Another
+package that registers its own after this one takes over missing pages. The Clean starter kit for Umbraco 19 does
+this: it shows its own Error page for a missing page.
+
+What changes then:
+
+- Visitors get the other package's 404 page for a missing page.
+- **Missing pages are no longer tracked.** Missing files still are, because they are handled by the package's
+  middleware, not by that last step.
+
+To get tracking back, add a composer to your site that puts the package's last step back. It must run **after the
+other package's composer**. For Clean that is `CleanCoreComposer`:
+
+<!-- sample: test-sites/Website-V19/TestSetup/PageNotFoundTrackerFinderComposer.cs#finder-composer -->
+```csharp
+/// <summary>
+/// Restores the Page Not Found Tracker's last-chance finder after Clean has registered its own.
+/// </summary>
+/// <remarks>
+/// Clean 19 registers its own last-chance finder (an error page finder). Umbraco has one last-chance finder and the
+/// last composer that sets one wins, so without this composer 404s of pages are not recorded (404s of files still are).
+/// Running after Clean's composer puts the package's finder back.
+/// </remarks>
+[ComposeAfter(typeof(CleanCoreComposer))]
+public sealed class PageNotFoundTrackerFinderComposer : IComposer
+{
+    /// <inheritdoc />
+    public void Compose(IUmbracoBuilder builder) => builder.SetPageNotFoundTrackerLastChanceFinder();
+}
+```
+
+The file needs these usings: `Clean.Core.Composing` (for `CleanCoreComposer`), `Umbraco.Cms.Core.Composing`,
+`Umbraco.Cms.Core.DependencyInjection` (already a global using in a site made from the Umbraco template) and
+`Umbraco.Community.PageNotFoundTracker.Extensions`. For another package, put that package's composer in
+`[ComposeAfter]`. `[ComposeAfter(typeof(PageNotFoundTrackerComposer))]` alone is not enough: it orders your composer
+after this package, not after the other package.
+
+With the composer in place the package shows the 404 page that `NotFoundPageDocumentTypeAlias` names (see
+[Configuration](configuration.md)). The other package's own lookup is gone: when no 404 page is found, Umbraco's own
+404 behaviour applies, not the other package's page. So set the alias to keep a page; for Clean it is `error`, its
+Error page.
+
 ### Paths that are never handled
 
 Paths that belong to Umbraco are left alone: `/umbraco`, `/App_Plugins` and `/_framework`. The file handling never

@@ -9,8 +9,8 @@ and files, and lets editors turn the tracked URLs into redirects or block them.
 - **A backoffice dashboard** in the Content section to search, sort and filter the tracked URLs.
 - **Redirects** and **blocking** straight from the dashboard.
 
-Supports **Umbraco 18.3** and later 18.x releases (.NET 10). For Umbraco 17.8 and later 17.x, use version 17.x of this
-package ([which version do I need?](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md#which-version-do-i-need)).
+Supports **Umbraco 19.0** and later 19.x releases (.NET 11). For Umbraco 18.3 and later 18.x use version 18.x, for
+Umbraco 17.8 and later 17.x version 17.x of this package ([which version do I need?](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md#which-version-do-i-need)).
 
 ## Installation
 

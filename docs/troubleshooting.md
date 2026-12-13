@@ -27,6 +27,18 @@ The **Page not found** dashboard says *No 404s tracked yet*, or a URL you reques
    installer, nothing is tracked yet.
 8. **Is the queue full?** A flood of 404s beyond `ChannelCapacity` is dropped, with a warning in the log.
 
+## Missing pages are not tracked, missing files are
+
+`/missing.css` shows up in the **Page not found** dashboard, `/missing-page` never does. Visitors may see another 404
+page than the one `NotFoundPageDocumentTypeAlias` names.
+
+1. **Another package handles missing pages.** A package that registers its own handling of missing pages after this
+   one takes them over; the Clean starter kit for Umbraco 19 does. Add the composer from
+   [When another package handles missing pages](how-it-works.md#when-another-package-handles-missing-pages), ordered
+   after that package's composer.
+2. **Your own site replaced it.** A composer of your site that calls `SetContentLastChanceFinder` after the package
+   has the same effect. Remove it, or call `SetPageNotFoundTrackerLastChanceFinder()` after it.
+
 ## A tracked URL disappeared
 
 A URL that was in the **Page not found** dashboard is gone.
@@ -77,7 +89,7 @@ You see Umbraco's plain 404 page, a blank page or the wrong site's page instead 
    [Multi-site and languages](multi-site-and-language.md).
 5. **Is a block rule in the way?** A matching [block rule](blocking.md) is answered before redirects run.
 
-Redirect handling cannot be switched off in Umbraco 18. If you changed the redirect backend, check your own provider
+Redirect handling cannot be switched off in Umbraco 19. If you changed the redirect backend, check your own provider
 (see [Redirect providers](extending/redirect-providers.md)).
 
 ## A block does not match
