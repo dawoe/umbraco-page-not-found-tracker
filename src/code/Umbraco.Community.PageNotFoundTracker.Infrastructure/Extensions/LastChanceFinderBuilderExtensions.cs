@@ -4,7 +4,8 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.NotFound;
 using Umbraco.Extensions;
 
-namespace Umbraco.Community.PageNotFoundTracker.Infrastructure.Extensions;
+// The namespace deliberately matches UsePageNotFoundTracker(), so a site needs one using for both.
+namespace Umbraco.Community.PageNotFoundTracker.Extensions;
 
 /// <summary>
 /// Extension methods on <see cref="IUmbracoBuilder"/> for the package's last-chance content finder.

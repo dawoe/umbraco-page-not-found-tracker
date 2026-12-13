@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Community.PageNotFoundTracker.Core.Configuration;
-using Umbraco.Community.PageNotFoundTracker.Infrastructure.Extensions;
+using Umbraco.Community.PageNotFoundTracker.Extensions;
 using Umbraco.Extensions;
 
 namespace Umbraco.Community.PageNotFoundTracker.Integration.Tests;

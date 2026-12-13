@@ -12,6 +12,7 @@ using Umbraco.Community.PageNotFoundTracker.Core.Dashboard;
 using Umbraco.Community.PageNotFoundTracker.Core.NotFound;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
 using Umbraco.Community.PageNotFoundTracker.Core.Tracking;
+using Umbraco.Community.PageNotFoundTracker.Extensions;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.Blocking;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.Dashboard;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.NotFound;

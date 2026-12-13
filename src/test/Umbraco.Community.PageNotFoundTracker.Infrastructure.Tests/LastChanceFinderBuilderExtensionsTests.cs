@@ -7,7 +7,7 @@ using Moq;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Routing;
-using Umbraco.Community.PageNotFoundTracker.Infrastructure.Extensions;
+using Umbraco.Community.PageNotFoundTracker.Extensions;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.NotFound;
 using Umbraco.Extensions;
 

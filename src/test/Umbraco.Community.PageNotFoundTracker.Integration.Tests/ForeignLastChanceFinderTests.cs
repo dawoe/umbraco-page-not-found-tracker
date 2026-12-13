@@ -30,10 +30,12 @@ internal sealed class ForeignLastChanceFinderTests : PageNotFoundTestBase
     public async Task Page_404_is_not_recorded_when_another_finder_replaced_the_package()
     {
         using var response = await this.GetAsync(MissingPath);
+        var body = await response.Content.ReadAsStringAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(body, Does.Contain(NotFoundPageTitle));
             Assert.That(this.Recorder.Occurrences, Is.Empty);
         });
     }
