@@ -3,16 +3,17 @@
 **Umbraco.Community.PageNotFoundTracker** records the requests on your Umbraco site that end in a 404, shows your own
 404 page for missing pages and files, and lets editors turn the tracked URLs into redirects or block them.
 
-It supports **Umbraco 18.3** and later 18.x releases on **.NET 10**, with SQLite or SQL Server as the Umbraco database.
+It supports **Umbraco 19.0** and later 19.x releases on **.NET 11**, with SQLite or SQL Server as the Umbraco database.
 
 ## Which version do I need?
 
 Each major version of the package fits the Umbraco major with the same number.
 
-| Your Umbraco version | Package version | Documentation |
-|---|---|---|
-| 18.3 or a later 18.x release | 18.x | This documentation |
-| 17.8 or a later 17.x release | 17.x | [Documentation for 17.x](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v17/main/docs/README.md) |
+| Your Umbraco version | .NET | Package version | Documentation |
+|---|---|---|---|
+| 19.0 or a later 19.x release | .NET 11 | 19.x | This documentation |
+| 18.3 or a later 18.x release | .NET 10 | 18.x | [Documentation for 18.x](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v18/main/docs/README.md) |
+| 17.8 or a later 17.x release | .NET 10 | 17.x | [Documentation for 17.x](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/v17/main/docs/README.md) |
 
 ## Where to start
 

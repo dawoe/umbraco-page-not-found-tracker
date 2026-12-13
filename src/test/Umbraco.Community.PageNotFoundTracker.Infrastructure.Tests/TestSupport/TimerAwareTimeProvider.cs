@@ -6,7 +6,7 @@ namespace Umbraco.Community.PageNotFoundTracker.Infrastructure.Tests.TestSupport
 
 /// <summary>
 /// A fake time provider that signals when a timer is created. <c>BackgroundService</c> runs <c>ExecuteAsync</c>
-/// on the thread pool (.NET 10), so a test waits for the timer before advancing time.
+/// on the thread pool (.NET 10 and later), so a test waits for the timer before advancing time.
 /// </summary>
 /// <param name="startDateTime">The start time.</param>
 internal sealed class TimerAwareTimeProvider(DateTimeOffset startDateTime) : FakeTimeProvider(startDateTime)

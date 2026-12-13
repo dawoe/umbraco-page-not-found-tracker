@@ -12,6 +12,7 @@ using Umbraco.Community.PageNotFoundTracker.Core.Dashboard;
 using Umbraco.Community.PageNotFoundTracker.Core.NotFound;
 using Umbraco.Community.PageNotFoundTracker.Core.Redirects;
 using Umbraco.Community.PageNotFoundTracker.Core.Tracking;
+using Umbraco.Community.PageNotFoundTracker.Extensions;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.Blocking;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.Dashboard;
 using Umbraco.Community.PageNotFoundTracker.Infrastructure.NotFound;
@@ -65,7 +66,7 @@ internal static class UmbracoBuilderExtensions
 
         // Replaces Umbraco's ContentFinderByConfigured404 as the last-chance finder. Ours asks the resolver first and
         // delegates to Umbraco's finder when nothing resolves, so the built-in behaviour is kept, not removed.
-        builder.SetContentLastChanceFinder<PageNotFoundLastChanceFinder>();
+        builder.SetPageNotFoundTrackerLastChanceFinder();
 
         return builder;
     }

@@ -6,7 +6,7 @@
     instead of being published as sibling packages:
       * The ProjectReferences use PrivateAssets=all, so the nuspec gets no dependency on sibling packages.
       * BundleReferencedProjectAssemblies adds the assemblies (dll, xml docs) of all referenced projects
-        (including the transitive Core) to lib/net10.0 of this package.
+        (including the transitive Core) to lib/net11.0 of this package.
       * This project is a Razor SDK project itself and owns the BackOffice wwwroot (built client bundle) as its
         own static web assets (BackOffice has StaticWebAssetsEnabled=false). The files are linked in as Content
         under wwwroot/ with ContentRoot metadata pointing at the BackOffice wwwroot, so ResolveProjectStaticWebAssets
