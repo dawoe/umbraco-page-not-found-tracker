@@ -12,6 +12,8 @@ and files, and lets editors turn the tracked URLs into redirects or block them.
 Supports **Umbraco 19.0** and later 19.x releases (.NET 11). For Umbraco 18.3 and later 18.x use version 18.x, for
 Umbraco 17.8 and later 17.x version 17.x of this package ([which version do I need?](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/README.md#which-version-do-i-need)).
 
+Sites on the Clean starter kit for Umbraco 19 need one composer so missing pages are tracked, see [when another package handles missing pages](https://github.com/dawoe/umbraco-page-not-found-tracker/blob/develop/docs/how-it-works.md#when-another-package-handles-missing-pages).
+
 ## Installation
 
 ```bash
