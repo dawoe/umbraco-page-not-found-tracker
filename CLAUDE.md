@@ -344,13 +344,16 @@ servers in `.mcp.json` (Claude Code picks the file up; each profile has a server
 
 Per profile:
 
-1. Delete `test-sites/Website-V18/umbraco/Data/<profile>.sqlite.db*` (skip for a pure upgrade).
-2. `cd test-sites/Website-V18 && dotnet run --launch-profile <profile>`. Unattended install creates
+1. Delete `test-sites/Website-V19/umbraco/Data/<profile>.sqlite.db*` (skip for a pure upgrade).
+2. `cd test-sites/Website-V19 && dotnet run --launch-profile <profile>`. Unattended install creates
    the admin and the Clean content; `TestSetup/McpApiUserComposer.cs` creates the MCP API user.
 3. Wait for `https://localhost:<port>/umbraco/management/api/v1/server/status` to return 200. On a fresh database the
    MCP API user is sometimes not created: the composer's `UmbracoApplicationStartedNotification` handler skips quietly
    when the runtime level is not yet `Run`, which races the unattended install. Look for "Created MCP API user" in
-   the log; without it the token request answers 401 (`invalid_client`), and a restart creates the user.
+   the log; without it the token request answers 401 (`invalid_client`), and a restart creates the user. On Umbraco 19
+   the race showed both ways on fresh installs: no line at all (hostnames), or the warning "MCP API user setup failed
+   ... the site continues without it" with `SQLite Error 5: 'database is locked'` (multi-language, the Clean package
+   migration was still writing); a restart created the user both times.
 
 Then, per scenario:
 
@@ -358,12 +361,13 @@ Then, per scenario:
 - `multi-site-aliases` / `multi-site-hostnames`:
   1. `get-document-root` for the Home node (Site A).
   2. `copy-document` with `{"idToCopy": "<Home id>", "relateToOriginal": false, "includeDescendants": true}`
-     and no `parentId` (content root); returns Site B's id, unpublished.
+     and no `parentId` (content root); returns Site B's id, unpublished, named "Home (1)".
   3. For each site: `update-document-name` ("Site A"/"Site B"); `get-document-children` to find
-     the `About` and `Blog` ids; `get-document-by-id` and point the `articleList` value inside
-     `contentRows` at the site's own Blog (the copy still points at Site A's); then
-     `update-document-properties` for title, subtitle and `contentRows`, for the About subtitle and for the Error
-     title ("Page not found - Site A/B").
+     the `About`, `Blog` and `Error` ids; `get-document-by-id` and point the `articleList` value inside
+     `contentRows` at the site's own Blog (the copy still points at Site A's; `@19` returns and accepts it as the plain
+     document key, the database stores `umb://document/<key>`); then
+     `update-document-properties` for title ("Site A/B"), subtitle ("Clean starter kit, Site A/B") and `contentRows`,
+     for the About subtitle ("All about Site A/B") and for the Error title ("Page not found - Site A/B").
   4. `put-document-domains` per site, e.g. `{"id": "<id>", "data": {"defaultIsoCode": null,
      "domains": [{"domainName": "localhost:44402/siteA", "isoCode": "en-US"}]}}` (hostnames:
      `www.siteA.local:44404` / `www.siteB.local:44404`). Always include the profile's HTTPS port in the
@@ -371,41 +375,60 @@ Then, per scenario:
   5. `publish-document-with-descendants` per site with
      `{"includeUnpublishedDescendants": true, "cultures": ["en-US"]}`.
   6. Check with `get-document-urls` and curl (`/siteA/about` and `/siteB/about`; hostnames via
-     `curl -k --resolve`), each showing its own "All about Site X" subheading.
+     `curl -k --resolve`), each showing its own "All about Site X" subheading, and a missing path per site answering
+     404 with that site's "Page not found - Site X" h1.
 - `multi-language`:
-  1. `get-default-language` (en-US stays default); `create-language` for `nl-NL` and `fr-FR`.
+  1. `get-default-language` (en-US stays default); `create-language` for `nl-NL` ("Dutch (Netherlands)") and `fr-FR`
+     ("French (France)"), not default, not mandatory, no fallback.
   2. `get-document-type-by-id` + `update-document-type` (send the full object without `id`): set
      `variesByCulture` on the `headerControls` composition (also its `title` and `subtitle`
-     properties), on `home`, on `content` and on `error` (the Error page varies by culture too).
+     properties), on `home`, on `content` and on `error` (the Error page varies by culture too). `get-all-document-types`
+     lists only the top level (`headerControls` sits in the "Compositions" folder): take its id from the `compositions`
+     of `home`.
   3. For Home, About, Features and Error: `get-document-by-id`, then `update-document` with three variants
-     (en-US, nl-NL, fr-FR) and per-culture title/subtitle values (names listed in the scenario
-     content above; About/Features leave `title` empty).
+     (en-US, nl-NL, fr-FR), all other values unchanged, and per-culture title/subtitle values (About/Features leave
+     `title` empty). Names: Home/Thuis/Accueil, About/Over ons/A propos, Features/Functies/Fonctionnalites,
+     Error/Fout/Erreur. Home title Welcome/Welkom/Bienvenue, subtitle "The English site"/"De Nederlandse site"/"Le site
+     français"; About subtitle "All about this starter kit"/"Alles over deze starterkit"/"Tout sur ce kit de démarrage";
+     Features subtitle "What this starter kit can do"/"Wat deze starterkit kan"/"Ce que ce kit peut faire"; Error title
+     "Page not found"/"Pagina niet gevonden"/"Page introuvable".
   4. `put-document-domains` on Home: `localhost:44403/en`, `localhost:44403/nl`, `localhost:44403/fr`,
-     `defaultIsoCode` `en-US`.
+     `defaultIsoCode` `en-US` (Umbraco also stores it as a wildcard domain `*<Home node id>`).
   5. `publish-document-with-descendants` with all three cultures.
   6. Dictionary translations for nl-NL/fr-FR (so the `<title>` site name is not empty) are not in the
-     configured MCP collections: use the Management API (`GET /umbraco/management/api/v1/dictionary`,
-     then `GET`/`PUT /dictionary/{id}` with added translations; token via client credentials), or add
-     `dictionary` to `UMBRACO_INCLUDE_TOOL_COLLECTIONS`.
-  7. Check `/en`, `/nl`, `/fr` (h1 Welcome / Welkom / Bienvenue) and `/nl/over-ons`, `/fr/a-propos`.
+     configured MCP collections: use the Management API (walk `GET /umbraco/management/api/v1/tree/dictionary/root`
+     and `/tree/dictionary/children?parentId=`, then `GET`/`PUT /dictionary/{id}` with `{ name, translations }`; token
+     via client credentials), or add `dictionary` to `UMBRACO_INCLUDE_TOOL_COLLECTIONS`. The V18 and V19 databases copy
+     the en-US text into nl-NL and fr-FR for all 17 Clean items.
+  7. Check `/en`, `/nl`, `/fr` (h1 Welcome / Welkom / Bienvenue) and `/nl/over-ons`, `/fr/a-propos`, plus a missing
+     path per culture answering 404 with that culture's Error title.
+
+Clean 19 (19.0.0-rc04) needed no recipe change: the same document types and aliases (`home`, `content`, `error`, the
+`headerControls` composition with `title`/`subtitle`, `contentRows` with one `articleList` block on Home) as Clean 8.
 
 Finish every profile:
 
-1. Stop the site, confirm the port is free, `git checkout -- test-sites/Website-V18/appsettings.json`.
+1. Stop the site, confirm the port is free, `git checkout -- test-sites/Website-V19/appsettings.json`.
 2. Fold the WAL into the main file and shrink it:
    `node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('<db>');d.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();d.exec('VACUUM');d.close()"`
-   (Node 24; `-wal`/`-shm` must be gone).
+   (Node 24; `-wal`/`-shm` must be gone). Keep the file in WAL mode (header bytes 18/19 = 2, as every committed
+   database); do not switch the journal mode. A read-only `node:sqlite` connection leaves `-wal`/`-shm` behind: open it
+   read-write once more, checkpoint and close.
 3. Remove machine-specific runtime rows (Umbraco recreates them on boot):
    `DELETE FROM umbracoServer; DELETE FROM umbracoCacheInstruction; DELETE FROM umbracoLastSynced;` then `VACUUM`.
-   The V18 databases also drop every package trace (`pageNotFoundTracker*` tables, `__pageNotFoundTrackerMigrations` and
-   the `PageNotFoundTracker.%` row of `umbracoDistributedJob`), so a clone migrates the package fresh. The committed
-   V17 databases still carry tracking tables and runtime rows.
-4. Optionally boot a copy of the db to confirm it starts, then `git add` the exact `.sqlite.db` paths.
+   The V18 and V19 databases also drop every package trace (`pageNotFoundTracker*` tables,
+   `__pageNotFoundTrackerMigrations` and the `PageNotFoundTracker.%` row of `umbracoDistributedJob`), so a clone migrates
+   the package fresh. The committed V17 databases still carry tracking tables and runtime rows. `umbracoDistributedJob`
+   is empty when the site ran less than about a minute (Umbraco registers jobs after `DistributedJobSettings.Delay`); it
+   fills on the next boot.
+4. Optionally boot a copy of the db to confirm it starts, then `git add` the exact `.sqlite.db` paths. (V19: the
+   finished file was kept as a copy, the profile booted on it, then the copy was put back and the `-wal`/`-shm` of the
+   boot deleted.)
 
 ## Umbraco MCP
 
-- Package: `@umbraco-cms/mcp-dev@18` (floats within 18.x, resolved 18.3.0 when verified; it needs Node ^24.22.1, so
-  with nvm-windows run `nvm use 24.22.1` or later first). The v17 branches keep `@17`. Docs: https://docs.umbraco.com/umbraco-developer-mcp
+- Package: `@umbraco-cms/mcp-dev@19` (floats within 19.x, resolved 19.0.0 when verified; it needs Node ^24.22.1, so
+  with nvm-windows run `nvm use 24.22.1` or later first). The v17 branches keep `@17`, the v18 branches `@18`. Docs: https://docs.umbraco.com/umbraco-developer-mcp
 - `.mcp.json` (repo root, Claude Code) has four servers `umbraco-single-site`,
   `umbraco-multi-site-aliases`, `umbraco-multi-language`, `umbraco-multi-site-hostnames`.
   `.vscode/mcp.json` is a VS Code-format duplicate: **both files must be changed together.**
@@ -418,11 +441,14 @@ Finish every profile:
   environment. Those must match `.mcp.json`. It is idempotent and logs a warning instead of failing boot.
 - Domain tools (`get-document-domains`, `put-document-domains`) are in the `document` collection;
   there is no `domain` collection.
-- On native Windows, Claude Code may need `"command": "cmd", "args": ["/c", "npx", "-y", "@umbraco-cms/mcp-dev@18"]`
+- On native Windows, Claude Code may need `"command": "cmd", "args": ["/c", "npx", "-y", "@umbraco-cms/mcp-dev@19"]`
   locally. The committed file keeps plain `npx` to stay cross-platform. The config was verified with a
-  scripted stdio client, not from a real Claude Code or VS Code session. The V18 scenario databases were also built
-  through a scripted stdio client (`@modelcontextprotocol/sdk` `Client` + `StdioClientTransport` spawning `npx -y
-  @umbraco-cms/mcp-dev@18` with the `.mcp.json` env), because the session's MCP servers had not connected.
+  scripted stdio client, not from a real Claude Code or VS Code session. The V18 and the V19 scenario databases were
+  also built through a scripted stdio client (`@modelcontextprotocol/sdk` `Client` + `StdioClientTransport` spawning
+  `cmd /c npx -y @umbraco-cms/mcp-dev@19` with the `.mcp.json` env, one connection per script), because the session's
+  MCP servers had not connected. Start the profile's site first: with the site down the `@19` server exited at once
+  and the client saw "Connection closed" (also what the unconnected session servers reported). Starting `npx` takes
+  about 30 s, so run all calls of a step over one connection.
 - The `init-umbraco-mcp` skill's advice to never commit secrets and use least privilege is deliberately
   overridden (spec decision): the values are test-only and live in throwaway databases.
 
