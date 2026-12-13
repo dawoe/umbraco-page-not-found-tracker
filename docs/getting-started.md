@@ -21,7 +21,7 @@ One package contains everything: the 404 handling, tracking, both dashboards and
 
 Call `UsePageNotFoundTracker()` in `Program.cs`, **after** `BootUmbracoAsync()` and **before** `UseUmbraco()`:
 
-<!-- sample: test-sites/Website-V18/Program.cs#program-pipeline -->
+<!-- sample: test-sites/Website-V19/Program.cs#program-pipeline -->
 ```csharp
 await app.BootUmbracoAsync();
 
